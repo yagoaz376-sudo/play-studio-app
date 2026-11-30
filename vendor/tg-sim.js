@@ -8,7 +8,7 @@
     const st = {
       preset: 0, scene: 3, bpm: 1200, tuner: 0, mute: 1, ref: 440,
       empty: new Set(opts.emptyPresets || [6, 7, 13, 22, 23, 30, 31]),
-      fx: (stereo ? [["P0", "comp", 1], ["P1", "ts9", 1], ["Q0", "delay", 1, 1, 0], ["Q1", "phaser", 1, 2, 0], ["Q2", "plate", 0]] : uneven ? [["P0", "comp", 1], ["P1", "klon", 1], ["P2", "ts9", 0], ["P3", "fuzz", 0], ["P4", "chorus", 1], ["Q0", "plate", 1]]
+      fx: (stereo ? [["P0", "comp", 1], ["P1", "ts9", 1], ["Q0", "delay", 1, 1, 0], ["Q1", "chorus", 0, 1, 0], ["Q2", "phaser", 1, 2, 0], ["Q3", "plate", 0]] : uneven ? [["P0", "comp", 1], ["P1", "klon", 1], ["P2", "ts9", 0], ["P3", "fuzz", 0], ["P4", "chorus", 1], ["Q0", "plate", 1]]
         : [["P0", "comp", 1], ["P1", "klon", 1], ["P2", "ts9", 1], ["Q0", "vintage", 1], ["Q1", "plate", 1], ["Q2", "boost", 0]]).map(([s, n, o, l = 0, g = -1], id) => ({ s, n, o, id, l, g })),
       scenes: {}, silent: new Set(opts.silent || []),   // silent: commands it never answers (timeout tests)
     };

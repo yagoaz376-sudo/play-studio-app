@@ -389,20 +389,24 @@
   function blockTile(b, inSplit) {
     return `<button type="button" class="tg-fx" data-fx="${b.id}" aria-pressed="${b.on}"${S.fxBusy.has(b.id) ? ' data-busy="1"' : ""}>`
       + (inSplit && b.lane ? `<em class="tg-lane" translate="no">${"AB"[b.lane - 1] || b.lane}</em>` : "")
-      + `<i aria-hidden="true"></i><b translate="no">${esc(b.name)}</b><small>${b.on ? "On" : "Off"}</small></button>`;
+      + `<i aria-hidden="true"></i><b translate="no">${esc(b.name)}</b><small translate="no">${b.on ? "On" : "Off"}</small></button>`;
   }
   // Every tile has the same size whatever the split before/after the amp: both rows share one column count
   // (at least 3; at most 3 on a phone, 6 elsewhere) and a row with more blocks wraps and gets more height.
   const PHONE = matchMedia("(max-width: 700px)");
-  // A stereo split (blocks sharing a group g ≥ 0, on lanes 1 and 2) is framed together; each tile says its lane.
+  // A stereo split (blocks sharing a group g ≥ 0, on lanes 1 and 2) is framed together, one lane per row:
+  // lane A on top, lane B below, each lane's blocks in series left to right (the user's layout, 2026-11-30).
   function blockGroup(list, title, cols) {
     const rows = Math.ceil(list.length / cols), items = [];
     for (let i = 0; i < list.length;) {
       const b = list[i];
       if (b.group < 0) { items.push(blockTile(b)); i++; continue; }
       const run = []; while (i < list.length && list[i].group === b.group) run.push(list[i++]);
-      const k = Math.min(run.length, cols);
-      items.push(`<div class="tg-split" style="grid-column:span ${k};--k:${k}"><span class="tg-split-l">Stereo</span>${run.map(x => blockTile(x, true)).join("")}</div>`);
+      const lanes = [...new Set(run.map(x => x.lane))].sort((x, y) => x - y);
+      const per = lanes.map(l => run.filter(x => x.lane === l));
+      const k = Math.min(cols, Math.max(...per.map(p => p.length)));
+      const cells = per.map((p, r) => p.map((x, c) => `<div class="tg-lcell" style="grid-row:${r + 1};grid-column:${Math.min(c, k - 1) + 1}">${blockTile(x, true)}</div>`).join("")).join("");
+      items.push(`<div class="tg-split" style="grid-column:span ${k};--k:${k};--r:${lanes.length}"><span class="tg-split-l">Stereo</span>${cells}</div>`);
     }
     return list.length ? `<div class="tg-bgroup" style="flex-grow:${rows}"><span class="cap-lbl">${title}</span><div class="tg-btiles" style="--cols:${cols}">${items.join("")}</div></div>` : "";
   }

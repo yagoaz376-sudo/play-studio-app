@@ -109,9 +109,13 @@ body[data-dev="play"]:has(#gate:not([hidden])) .gate { background: none; -webkit
 .tg-fx[aria-pressed="true"] i { background: var(--on); opacity: 1; box-shadow: 0 0 10px var(--on); }
 .tg-fx[data-busy] { opacity: .65; }
 /* stereo split: the blocks of one group framed together, each with its lane (A / B) */
-.tg-split { position: relative; min-height: 0; min-width: 0; display: grid; grid-template-columns: repeat(var(--k), minmax(0, 1fr)); gap: 8px; padding: 6px;
+.tg-split { position: relative; min-height: 0; min-width: 0; display: grid; grid-template-columns: repeat(var(--k), minmax(0, 1fr)); grid-template-rows: repeat(var(--r, 1), minmax(0, 1fr)); gap: 6px; padding: 6px;
   border: 1.5px dashed color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 26px; }
-.tg-split .tg-fx { border-radius: 18px; }
+.tg-lcell { display: grid; min-height: 0; min-width: 0; }
+.tg-split .tg-fx { border-radius: 16px; flex-direction: row; gap: 8px; padding: 4px 10px 4px 34px; }
+.tg-split .tg-fx b { font-size: clamp(14px, 2vw, 20px); }
+.tg-split .tg-fx i { top: 50%; right: 10px; transform: translateY(-50%); }
+.tg-split .tg-lane { top: 50%; transform: translateY(-50%); left: 9px; }
 .tg-split-l { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); z-index: 1; padding: 1px 10px; border-radius: 999px;
   font: 700 10px/16px Inter, system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); background: var(--bg); white-space: nowrap; }
 .tg-lane { position: absolute; top: 9px; left: 11px; font: 800 11px/18px "JetBrains Mono", monospace; font-style: normal; width: 20px; text-align: center; border-radius: 6px;
@@ -178,6 +182,8 @@ body[data-dev="tankg"] .main { padding-left: 22px; }
   .tg-tools #tg-tap { width: auto; } .tg-tools #tg-tap b { font-size: 18px; }
   .tg-tools .tg-chip svg { width: 19px; height: 19px; }
   .tg-top .dev-ic svg { width: 16px; height: 16px; }
+  .tg-split .tg-fx { flex-direction: column; gap: 1px; padding: 4px 6px; } .tg-split .tg-fx b { font-size: 13.5px; } .tg-split .tg-fx small { font-size: 9px; }
+  .tg-split .tg-lane { top: 6px; left: 6px; transform: none; width: 16px; font-size: 10px; line-height: 15px; } .tg-split .tg-fx i { top: 8px; right: 8px; transform: none; }
   .tg-gate { padding: 18px 16px; gap: 10px; } .tg-gate-ico, .tg-gate .tg-gate-btns { display: none; } .tg-way { padding: 12px; gap: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { #tg-tap.pulse, .tg-conn[data-st="connecting"] .tg-dot { animation: none; } .tg-scene, .tg-fx { transition: none; } }
