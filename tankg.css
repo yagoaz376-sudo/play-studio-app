@@ -113,17 +113,12 @@ body[data-dev="play"]:has(#gate:not([hidden])) .gate { background: none; -webkit
 .tg-fx[aria-pressed="true"] small { color: var(--on); }
 .tg-fx[aria-pressed="true"] i { background: var(--on); opacity: 1; box-shadow: 0 0 10px var(--on); }
 .tg-fx[data-busy] { opacity: .65; }
-/* signal chain: a short line across the gap to the next block of the same row (or lane) */
-.tg-btiles { --g: 10px; --og: var(--g); --chain: color-mix(in srgb, var(--text) 38%, transparent); } .tg-split { --g: 6px; }
-.tg-link::after { content: ""; position: absolute; z-index: 2; top: 50%; right: calc(-1 * var(--g) - 1px); width: calc(var(--g) + 2px); height: 2px; margin-top: -1px;
-  border-radius: 2px; background: var(--chain); pointer-events: none; }
-.tg-split.tg-link::after { right: calc(-1 * var(--og) - 1px); width: calc(var(--og) + 2px); }
-/* wrapped chain ("S"): down from the last block of a row, left along the gap between rows, down into the first block
-   of the next row. 100% = the block width (one column), so --c columns to the left = --c x (100% + gap). */
-.tg-wout::before { content: ""; position: absolute; z-index: 2; left: calc(50% - 1px); top: 100%; width: 2px; height: calc(var(--g) / 2 + 1px); background: var(--chain); pointer-events: none; }
-.tg-wout::after { content: ""; position: absolute; z-index: 2; right: calc(50% - 1px); top: calc(100% + var(--g) / 2 - 1px); height: 2px; width: calc(var(--c) * (100% + var(--g)) + 2px); background: var(--chain); border-radius: 2px; pointer-events: none; }
-.tg-win::before { content: ""; position: absolute; z-index: 2; left: calc(50% - 1px); bottom: 100%; width: 2px; height: calc(var(--g) / 2 + 1px); background: var(--chain); pointer-events: none; }
-.tg-split.tg-win::before { left: calc(6px + (100% - 12px - (var(--k) - 1) * var(--g)) / var(--k) / 2 - 1px); bottom: calc(100% + 1.5px); height: calc(var(--og) / 2); }
+/* signal chain (drawn by drawChain in tankg.js) */
+.tg-blocks { position: relative; --chain: color-mix(in srgb, var(--accent) 70%, var(--text) 10%); }
+.tg-btiles { --g: 10px; } .tg-split { --g: 6px; }
+svg.tg-chain { position: absolute; left: 0; top: 0; z-index: 3; overflow: visible; pointer-events: none; }
+svg.tg-chain path { fill: none; stroke: var(--chain); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
+svg.tg-chain circle { fill: var(--chain); }
 /* stereo split: the blocks of one group framed together, each with its lane (A / B) */
 .tg-split { position: relative; min-height: 0; min-width: 0; display: grid; grid-template-columns: repeat(var(--k), minmax(0, 1fr)); grid-template-rows: repeat(var(--r, 1), minmax(0, 1fr)); gap: var(--g); padding: 6px;
   border: 1.5px dashed color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 26px; }

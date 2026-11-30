@@ -386,12 +386,8 @@
   }
 
   // ── painting ──────────────────────────────────────────────────────────────
-  // chain classes: tg-link = line to the next item in the row; tg-wout (+ --c = its column) / tg-win = the "S" that
-  // carries the chain from the last item of a row down to the first item of the next row
-  const chainCls = o => (o && o.link ? " tg-link" : "") + (o && o.out != null ? " tg-wout" : "") + (o && o.inn ? " tg-win" : "");
-  const chainVars = o => (o && o.out != null ? `--c:${o.out};` : "");
-  function blockTile(b, inSplit, o) {
-    return `<button type="button" class="tg-fx${chainCls(o)}" style="${chainVars(o)}" data-fx="${b.id}" aria-pressed="${b.on}"${S.fxBusy.has(b.id) ? ' data-busy="1"' : ""}>`
+  function blockTile(b, inSplit) {
+    return `<button type="button" class="tg-fx" data-fx="${b.id}" aria-pressed="${b.on}"${S.fxBusy.has(b.id) ? ' data-busy="1"' : ""}>`
       + (inSplit && b.lane ? `<em class="tg-lane" translate="no">${"AB"[b.lane - 1] || b.lane}</em>` : "")
       + `<span class="tg-st"><small translate="no">${b.on ? "On" : "Off"}</small><i aria-hidden="true"></i></span><b translate="no">${esc(b.name)}</b></button>`;
   }
@@ -400,34 +396,82 @@
   const PHONE = matchMedia("(max-width: 700px)");
   // A stereo split (blocks sharing a group g ≥ 0, on lanes 1 and 2) is framed together, one lane per row:
   // lane A on top, lane B below, each lane's blocks in series left to right (the user's layout, 2026-11-30).
-  // Signal-chain lines: class "tg-link" draws a short line from an item to the next one in the same grid row
-  // (never across a wrap); inside a split, a block links to the next block of its own lane.
   function blockGroup(list, title, cols) {
-    const items = [];                                       // {span, html: (linked) => string}
+    const items = [];                                       // {span, html}
     for (let i = 0; i < list.length;) {
       const b = list[i];
-      if (b.group < 0) { items.push({ span: 1, html: o => blockTile(b, false, o) }); i++; continue; }
+      if (b.group < 0) { items.push({ span: 1, html: blockTile(b, false) }); i++; continue; }
       const run = []; while (i < list.length && list[i].group === b.group) run.push(list[i++]);
       const lanes = [...new Set(run.map(x => x.lane))].sort((x, y) => x - y);
       const per = lanes.map(l => run.filter(x => x.lane === l));
       const k = Math.min(cols, Math.max(...per.map(p => p.length)));
-      const cells = per.map((p, r) => p.map((x, c) => `<div class="tg-lcell${c < p.length - 1 && c < k - 1 ? " tg-link" : ""}" style="grid-row:${r + 1};grid-column:${Math.min(c, k - 1) + 1}">${blockTile(x, true)}</div>`).join("")).join("");
-      items.push({ span: k, html: o => `<div class="tg-split${chainCls(o)}" style="grid-column:span ${k};--k:${k};--r:${lanes.length};${chainVars(o)}"><span class="tg-split-l">Stereo</span>${cells}</div>` });
+      const cells = per.map((p, r) => p.map((x, c) => `<div class="tg-lcell" data-lane="${r}" style="grid-row:${r + 1};grid-column:${Math.min(c, k - 1) + 1}">${blockTile(x, true)}</div>`).join("")).join("");
+      items.push({ span: k, html: `<div class="tg-split" style="grid-column:span ${k};--k:${k};--r:${lanes.length}"><span class="tg-split-l">Stereo</span>${cells}</div>` });
     }
-    let col = 0, rows = 1; const placed = [];
-    for (const it of items) {
-      let wrap = false;
-      if (col + it.span > cols) { col = 0; rows++; wrap = true; }
-      placed.push({ it, start: col, wrap }); col += it.span;
-    }
-    // the "S" is drawn from a single-column item (its centre is known); a wide stereo frame just ends its row
-    const out = placed.map((p, n) => {
-      const next = placed[n + 1], prev = placed[n - 1];
-      const sOut = !!next && next.wrap && p.it.span === 1, sIn = p.wrap && !!prev && prev.it.span === 1;
-      return p.it.html({ link: !!next && !next.wrap, out: sOut ? p.start : null, inn: sIn });
-    });
-    return list.length ? `<div class="tg-bgroup" style="flex-grow:${rows}"><span class="cap-lbl">${title}</span><div class="tg-btiles" style="--cols:${cols}">${out.join("")}</div></div>` : "";
+    let col = 0, rows = 1;
+    for (const it of items) { if (col + it.span > cols) { col = 0; rows++; } col += it.span; }
+    return list.length ? `<div class="tg-bgroup" style="flex-grow:${rows}"><span class="cap-lbl">${title}</span><div class="tg-btiles" style="--cols:${cols}">${items.map(it => it.html).join("")}</div></div>` : "";
   }
+
+  // ── signal chain, drawn as one SVG over the blocks from their real positions (redrawn on every resize) ──
+  // Same row: a line from one block's right edge to the next one's left edge; into / out of a stereo frame it forks
+  // to (and joins from) each lane with soft curves. Row wrap: down from the block, along the gap, down into the next
+  // one, with rounded corners. Inside a frame, each lane's blocks are linked in series.
+  const SVGNS = "http://www.w3.org/2000/svg";
+  function drawChain() {
+    const box = $("#tg-blocks"); if (!box || !box.offsetParent) return;
+    let svg = box.querySelector(":scope > svg.tg-chain");
+    if (!svg) { svg = document.createElementNS(SVGNS, "svg"); svg.setAttribute("class", "tg-chain"); svg.setAttribute("aria-hidden", "true"); box.appendChild(svg); }
+    const R = box.getBoundingClientRect();
+    svg.setAttribute("width", R.width); svg.setAttribute("height", R.height); svg.setAttribute("viewBox", `0 0 ${R.width} ${R.height}`);
+    const rc = el => { const r = el.getBoundingClientRect(); const x = r.left - R.left, y = r.top - R.top; return { l: x, r: x + r.width, t: y, b: y + r.height, cx: x + r.width / 2, cy: y + r.height / 2 }; };
+    const f = n => Math.round(n * 10) / 10;
+    const line = (x1, y1, x2, y2) => {
+      if (Math.abs(y1 - y2) < 1) return `M${f(x1)} ${f(y1)}H${f(x2)}`;
+      const m = (x1 + x2) / 2; return `M${f(x1)} ${f(y1)}C${f(m)} ${f(y1)} ${f(m)} ${f(y2)} ${f(x2)} ${f(y2)}`;
+    };
+    const wrap = (ax, ay, bx, by) => {
+      const gy = (ay + by) / 2, r = Math.max(0, Math.min(10, Math.abs(ax - bx) / 2, (by - ay) / 2));
+      if (Math.abs(ax - bx) < 1) return `M${f(ax)} ${f(ay)}V${f(by)}`;
+      const dir = bx < ax ? -1 : 1;
+      return `M${f(ax)} ${f(ay)}V${f(gy - r)}Q${f(ax)} ${f(gy)} ${f(ax + dir * r)} ${f(gy)}H${f(bx - dir * r)}Q${f(bx)} ${f(gy)} ${f(bx)} ${f(gy + r)}V${f(by)}`;
+    };
+    const d = [], dots = [];
+    for (const grid of box.querySelectorAll(".tg-btiles")) {
+      const nodes = [...grid.children].map(el => {
+        if (!el.classList.contains("tg-split")) return { el, lanes: [[el]] };
+        const by = {}; for (const c of el.querySelectorAll(".tg-lcell")) (by[c.dataset.lane] = by[c.dataset.lane] || []).push(c);
+        return { el, split: true, lanes: Object.keys(by).sort().map(k => by[k]) };
+      });
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i], b = nodes[i + 1];
+        if (a.split) for (const lane of a.lanes) for (let j = 0; j < lane.length - 1; j++) { const p = rc(lane[j]), q = rc(lane[j + 1]); d.push(line(p.r, p.cy, q.l, q.cy)); }
+        if (!b) continue;
+        const ra = rc(a.el), rb = rc(b.el);
+        if (rb.t >= ra.b - 2) {                              // b starts a new row
+          const bx = b.split ? rc(b.lanes[0][0]).cx : rb.cx;
+          d.push(wrap(ra.cx, ra.b, bx, rb.t));
+          continue;
+        }
+        const outs = a.lanes.map(l => rc(l[l.length - 1])), ins = b.lanes.map(l => rc(l[0]));
+        if (outs.length === 1 && ins.length === 1) { d.push(line(outs[0].r, outs[0].cy, ins[0].l, ins[0].cy)); continue; }
+        // fork / join through the middle of the gap
+        const mx = (ra.r + rb.l) / 2, my = (Math.min(...outs.map(o => o.cy)) + Math.max(...outs.map(o => o.cy))) / 2;
+        const ny = (Math.min(...ins.map(o => o.cy)) + Math.max(...ins.map(o => o.cy))) / 2;
+        for (const o of outs) d.push(line(o.r, o.cy, mx, outs.length > 1 ? my : o.cy));
+        for (const n of ins) d.push(line(mx, ins.length > 1 ? ny : my, n.l, n.cy));
+        if (Math.abs(my - ny) >= 1) d.push(`M${f(mx)} ${f(my)}V${f(ny)}`);
+        dots.push([mx, ins.length > 1 ? ny : my]);
+      }
+    }
+    svg.innerHTML = `<path d="${d.join("")}"/>` + dots.map(([x, y]) => `<circle cx="${f(x)}" cy="${f(y)}" r="3"/>`).join("");
+  }
+  let chainRO = null;
+  function watchChain() {
+    if (chainRO || !window.ResizeObserver) return;
+    chainRO = new ResizeObserver(() => requestAnimationFrame(drawChain)); chainRO.observe($("#tg-blocks"));
+  }
+
   function paintBlocks() {
     const fx = S.fx, box = $("#tg-blocks");
     const sig = fx ? JSON.stringify(fx.blocks) + [...S.fxBusy] + PHONE.matches : "";
@@ -438,6 +482,7 @@
     const pre = fx.blocks.filter(b => b.slot[0] === "P"), post = fx.blocks.filter(b => b.slot[0] !== "P");
     const cols = Math.min(PHONE.matches ? 3 : 6, Math.max(3, pre.length, post.length));
     box.innerHTML = blockGroup(pre, "Before the amp", cols) + blockGroup(post, "After the amp", cols);
+    watchChain(); requestAnimationFrame(drawChain);
   }
   function paint() {
     const on = S.st === "on";
