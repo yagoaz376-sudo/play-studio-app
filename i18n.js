@@ -174,6 +174,7 @@
     "No pedal chosen. Press Connect by Bluetooth and pick “UltraRig”. Not in the list? Hold B+C on the pedal for 3 s.": "Nenhum pedal escolhido. Aperte Conectar por Bluetooth e escolha “UltraRig”. Não aparece? Segure B+C no pedal por 3 s.",
     "No port chosen. Press Connect by USB and pick “Dispositivo Serial USB”.": "Nenhuma porta escolhida. Aperte Conectar por USB e escolha “Dispositivo Serial USB”.",
     "Connected, but the Tank-G didn't answer by Bluetooth.": "Conectou, mas o Tank-G não respondeu pelo Bluetooth.", "The Tank-G's Bluetooth link dropped": "A conexão Bluetooth com o Tank-G caiu",
+    "The Tank-G wants pairing. Remove “UltraRig” from this device's Bluetooth list, hold B+C on the pedal for 3 s, then connect again.": "O Tank-G pede pareamento. Remova o “UltraRig” da lista de Bluetooth deste aparelho, segure B+C no pedal por 3 s e conecte de novo.",
     "Connect the Tank-G by USB": "Conecte o Tank-G pela USB", "Plug the pedal into this computer, then press Connect.": "Ligue o pedal neste computador e aperte Conectar.",
     "Use a data USB cable straight into the computer (no hub).": "Use um cabo USB de dados, direto no computador (sem hub).",
     "Close the UltraRig Editor and the UltraRig web page: only one program can talk to the pedal at a time.": "Feche o UltraRig Editor e a página web do UltraRig: só um programa por vez fala com o pedal.",

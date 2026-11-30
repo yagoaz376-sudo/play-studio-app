@@ -115,7 +115,7 @@
   const NUS = "6e400001-b5a3-f393-e0a9-e50e24dcca9e", NUS_RX = "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
     NUS_TX = "6e400003-b5a3-f393-e0a9-e50e24dcca9e", NUS_PAIR = "6e400004-b5a3-f393-e0a9-e50e24dcca9e";
   const HAS_USB = "serial" in navigator, HAS_BLE = !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
-  let bleDev = null;
+  let bleDev = null, pairChar = null;
   const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(what + " timed out")), ms))]);
   let pollN = 0, port = null, reader = null, writer = null, queue = null, lb = null, pollT = 0, retryT = 0, retryN = 0, wantOpen = false;
   const enc = new TextEncoder();
@@ -127,7 +127,6 @@
       onDone: r => {
         if (r.quiet && r.ok) return;
         log(r.ok ? "← " : "✕ ", `${r.line} → ${r.reply || r.err} (${r.ms} ms)`);
-        if (r.pair) pairWarn();
       },
     });
   }
@@ -162,7 +161,7 @@
     await tx.startNotifications();
     port = { ble: dev };
     // pairing: reading PAIR asks the phone to pair (no PIN); already paired = it just answers
-    try { const pc = await svc.getCharacteristic(NUS_PAIR); await withTimeout(pc.readValue(), 30000, "Pairing"); }
+    try { pairChar = await svc.getCharacteristic(NUS_PAIR); await withTimeout(pairChar.readValue(), 30000, "Pairing"); }
     catch (e) { log("✕ ", "pair read: " + (e && e.message || e)); }
     return true;
   }
@@ -185,7 +184,20 @@
     writer = null;
     try { await p.close(); } catch {}
   }
-  const send = (line, opts) => queue ? queue.send(line, opts) : Promise.resolve({ ok: false, err: "not connected", line });
+  const rawSend = (line, opts) => queue ? queue.send(line, opts) : Promise.resolve({ ok: false, err: "not connected", line });
+  // "ERR <cmd> pair" = the Bluetooth link isn't encrypted yet. Reading PAIR again asks for (or resumes) the pairing;
+  // then the command goes once more. Only if it still fails does the user get the "hold B+C" advice.
+  let pairing = null;
+  async function send(line, opts) {
+    let r = await rawSend(line, opts);
+    if (!r.pair || !port || !port.ble || !pairChar) { if (r.pair) pairWarn(); return r; }
+    log("✕ ", "pair needed: reading PAIR again");
+    try { pairing = pairing || withTimeout(pairChar.readValue(), 30000, "Pairing"); await pairing; } catch (e) { log("✕ ", "pair read: " + (e && e.message || e)); }
+    finally { pairing = null; }
+    r = await rawSend(line, opts);
+    if (r.pair) pairWarn();
+    return r;
+  }
 
   // ── connect / reconnect ───────────────────────────────────────────────────
   function setSt(st, msg) { S.st = st; if (msg != null) S.msg = msg; paint(); }
@@ -336,7 +348,11 @@
     if (!r.ok && !r.pair) toast(`${b.name}: ${r.err}`, "warn");
     await readFx(); paint();
   }
-  function pairWarn() { toast("The Tank-G wants pairing: hold B+C for 3 s on the pedal, then connect again.", "warn", 6000); }
+  let pairWarnT = 0;
+  function pairWarn() {
+    if (performance.now() - pairWarnT < 8000) return; pairWarnT = performance.now();
+    toast("The Tank-G wants pairing. Remove “UltraRig” from this device's Bluetooth list, hold B+C on the pedal for 3 s, then connect again.", "warn", 9000);
+  }
 
   // ── painting ──────────────────────────────────────────────────────────────
   function blockTile(b) {
