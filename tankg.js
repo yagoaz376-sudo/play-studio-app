@@ -389,7 +389,7 @@
   function blockTile(b, inSplit) {
     return `<button type="button" class="tg-fx" data-fx="${b.id}" aria-pressed="${b.on}"${S.fxBusy.has(b.id) ? ' data-busy="1"' : ""}>`
       + (inSplit && b.lane ? `<em class="tg-lane" translate="no">${"AB"[b.lane - 1] || b.lane}</em>` : "")
-      + `<i aria-hidden="true"></i><b translate="no">${esc(b.name)}</b><small translate="no">${b.on ? "On" : "Off"}</small></button>`;
+      + `<span class="tg-st"><small translate="no">${b.on ? "On" : "Off"}</small><i aria-hidden="true"></i></span><b translate="no">${esc(b.name)}</b></button>`;
   }
   // Every tile has the same size whatever the split before/after the amp: both rows share one column count
   // (at least 3; at most 3 on a phone, 6 elsewhere) and a row with more blocks wraps and gets more height.
