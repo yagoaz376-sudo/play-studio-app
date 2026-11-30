@@ -467,6 +467,8 @@
 
   if (!mount()) return;
   wire(); paint();
+  // the Tank-G mode has no language toggle: a device that never chose follows its own language (pt → PT)
+  try { if (!localStorage.getItem("ps-lang") && /^pt/i.test(navigator.language || "") && window.PSI18N) window.PSI18N.set("pt"); } catch {}
   function placeTools() {
     const tools = $("#tg-tools");
     if (PHONE.matches) $("#tg-body").insertBefore(tools, $(".tg-scenes")); else $(".tg-top").insertBefore(tools, $("#tg-wake"));
