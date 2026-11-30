@@ -1,0 +1,65 @@
+// A pretend Tank-G (UltraRig) for tankg.html?sim and the Node tests. Answers in the format seen on the real pedal
+// (2026-11-29), splits replies into odd chunks like Bluetooth notifications do, and sprinkles "@" notices.
+(function (root) {
+  "use strict";
+  function createSim(opts = {}) {
+    const lat = opts.latency == null ? 15 : opts.latency;
+    const st = {
+      preset: 0, scene: 3, bpm: 1200, tuner: 0, mute: 1, ref: 440,
+      empty: new Set(opts.emptyPresets || [6, 7, 13, 22, 23, 30, 31]),
+      fx: [["P0", "comp", 1], ["P1", "klon", 1], ["P2", "ts9", 1], ["Q0", "vintage", 1], ["Q1", "plate", 1], ["Q2", "boost", 0]].map(([s, n, o], id) => ({ s, n, o, id })),
+      scenes: {}, silent: new Set(opts.silent || []),   // silent: commands it never answers (timeout tests)
+    };
+    const scenesOf = n => st.scenes[n] || (st.scenes[n] = n % 3 === 1 ? [true, true, false, true] : [true, true, true, true]);
+    let cb = () => {}, free = 0;   // free: when the wire is idle again (a line never mixes with another)
+    const emit = text => {
+      // odd chunk sizes, like BLE notifications, so the line buffer gets exercised
+      let i = 0; const parts = [];
+      while (i < text.length) { const n = 1 + Math.floor(Math.random() * 18); parts.push(text.slice(i, i + n)); i += n; }
+      const now = Date.now(); free = Math.max(free, now + lat);
+      parts.forEach(p => { const at = free++ - now; setTimeout(() => cb(p), at); });
+    };
+    function answer(line) {
+      const [w, a, b, c] = line.trim().split(/\s+/); const W = (w || "").toUpperCase();
+      if (st.silent.has(W)) return null;
+      switch (W) {
+        case "PING": return "PONG tankg_fw M5.96 sim";
+        case "SNAPS": return `SNAPS ${scenesOf(st.preset).map(x => x ? 1 : 0).join("")} current=${st.scene}`;
+        case "SNAP": {
+          const k = +a; if (!(k >= 0 && k <= 3)) return "ERR SNAP bad slot";
+          if (!scenesOf(st.preset)[k]) return "ERR SNAP empty slot";
+          st.scene = k; return `SNAP ok ${k} missing=0 ms=${4 + Math.floor(Math.random() * 6)}`;
+        }
+        case "PLOAD": {
+          const n = +a; if (!(n >= 0 && n <= 31)) return "ERR PLOAD bad slot";
+          if (st.empty.has(n)) return "ERR PLOAD empty";
+          st.preset = n; st.scene = 0; return `PLOAD ok ${n}`;
+        }
+        case "LVL": return `LVL in=-720 out=-734 ci=0 co=0 fx=26781/54527 m=2 s=${st.scene} c=64 p=${st.preset} tu=${st.tuner} bat=96,4155,1`;
+        case "TUNER":
+          if (a != null) { st.tuner = +a ? 1 : 0; if (b != null) st.mute = +b ? 1 : 0; if (c != null) st.ref = +c; }
+          return `TUNER ${st.tuner} mute=${st.mute} ref=${st.ref}`;
+        case "BPM":
+          if (a != null) { const v = +a; if (!(v >= 400 && v <= 3000)) return "ERR BPM range"; st.bpm = v; }
+          return `BPM ${(st.bpm / 10).toFixed(1)}`;
+        case "FXS": return st.fx.map(f => `FX ${f.s} id=${f.id} ${f.n} on=${f.o} p=0,0,0,0,0,0,0 ticks=900 l=0 g=-1 fu=0 mem=0`).join("\n")
+          + "\nFXS amp=1 on=1\nFXS cpu=26667/55573 ticks (47%) mem_fx=53616 B\nFXS peak=49524 ticks skipped=0";
+        case "FXE": { const f = st.fx.find(x => x.id === +a); if (!f || !/^[01]$/.test(b || "")) return "ERR FXE bad args"; f.o = +b; return `FXE ok ${f.id} ${f.o}`; }
+        case "FSDO": return `FSMODE layout=factory mode=preset bank=${Math.floor(st.preset / 4)} bypass=0`;
+        default: return `ERR ${W} unknown`;
+      }
+    }
+    return {
+      st,
+      onData(f) { cb = f; },
+      async write(text) {
+        for (const line of text.split("\n")) {
+          if (!line.trim()) continue;
+          if (Math.random() < 0.08) emit("@L in=-700 out=-710\n");
+          const r = answer(line); if (r != null) emit(r + "\r\n");
+        }
+      },
+    };
+  }
+  if (typeof module === "object" && module.exports) module.exports = { createSim }; else root.TGSim = { createSim };
+})(typeof window !== "undefined" ? window : globalThis);

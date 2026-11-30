@@ -2000,7 +2000,7 @@ ${JSON.stringify(data, null, 1)}
 
   // ── start ───────────────────────────────────────────────────────────────
   try { const t = localStorage.getItem("ps-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}
-  loadMap(); render(true); setView(["editor", "mix", "ajustes", "palco", "pedal", "mapa"].includes(view) ? view : "palco"); wirePedalPanel(); renderMapper(); renderDrawer();
+  loadMap(); render(true); setView(/^[a-z]+$/.test(view) && document.getElementById("v-" + view) ? view : "palco"); wirePedalPanel(); renderMapper(); renderDrawer();
   if (SIM) connect(true);
   // ask for MIDI every time the page opens: a browser that remembered a "no" gets asked again (and the page says so)
   else if (navigator.requestMIDIAccess) connect(true);
