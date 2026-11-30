@@ -49,6 +49,10 @@
     </div>
 
     <div class="tg-body" id="tg-body" hidden>
+      <div class="tg-pairbar" id="tg-pairbar" hidden role="status">
+        <span><b>Pairing needed.</b> Accept “Pair” when this device asks. No request? Hold B+C on the pedal for 3 s (a “P” shows), then tap Pair.</span>
+        <button type="button" class="btn" id="tg-pair">Pair</button>
+      </div>
       <div class="tg-preset glass">
         <button type="button" class="tg-arrow" data-pstep="-1" aria-label="Previous Tank-G preset"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
         <button type="button" class="tg-pname" id="tg-open-grid" title="Choose a Tank-G preset"><b class="mono" id="tg-p" translate="no">—</b><span id="tg-p-sub"></span><svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -196,16 +200,34 @@
   const rawSend = (line, opts) => queue ? queue.send(line, opts) : Promise.resolve({ ok: false, err: "not connected", line });
   // "ERR <cmd> pair" = the Bluetooth link isn't encrypted yet. Reading PAIR again asks for (or resumes) the pairing;
   // then the command goes once more. Only if it still fails does the user get the "hold B+C" advice.
-  let pairing = null;
+  let pairing = false;
+  // "ERR <cmd> pair": the link isn't encrypted yet. The pairing was asked for once, on connect; asking again by
+  // itself made iOS show two requests that undo each other. So: a bar says "accept the pairing", its Pair button asks
+  // again only on a tap, and a harmless probe (the tuner set to the state it already has) notices when it works.
   async function send(line, opts) {
-    let r = await rawSend(line, opts);
-    if (!r.pair || !port || !port.ble || !pairChar) { if (r.pair) pairWarn(); return r; }
-    log("✕ ", "pair needed: reading PAIR again");
-    try { pairing = pairing || withTimeout(pairChar.readValue(), 30000, "Pairing"); await pairing; } catch (e) { log("✕ ", "pair read: " + (e && e.message || e)); }
-    finally { pairing = null; }
-    r = await rawSend(line, opts);
-    if (r.pair) pairWarn();
+    const r = await rawSend(line, opts);
+    if (r.pair) needPair();
+    else if (r.ok && S.needPair && !/^(PING|LVL|SNAPS|FXS|TUNER|BPM)$/.test(line)) { S.needPair = false; paint(); }
     return r;
+  }
+  let probeT = 0;
+  function needPair() {
+    if (!S.needPair) { S.needPair = true; paint(); }
+    clearTimeout(probeT); probeT = setTimeout(probePair, 3000);
+  }
+  async function probePair() {
+    if (!S.needPair || S.st !== "on" || !S.tuner) return;
+    const { on, mute, ref } = S.tuner;
+    const r = await rawSend(`TUNER ${on ? 1 : 0} ${mute} ${ref}`, { quiet: true });
+    if (r.ok) { S.needPair = false; paint(); toast("Paired: the Tank-G takes commands now"); }
+    else if (r.pair) needPair();
+    else { S.needPair = false; paint(); }   // another error: pairing is not what blocks it
+  }
+  async function pairAgain() {
+    if (!pairChar) return toast("Connect by Bluetooth first", "warn");
+    pairing = true; paint();
+    try { await withTimeout(pairChar.readValue(), 30000, "Pairing"); } catch (e) { log("✕ ", "pair read: " + (e && e.message || e)); }
+    pairing = false; paint(); probePair();
   }
 
   // ── connect / reconnect ───────────────────────────────────────────────────
@@ -255,6 +277,7 @@
     setSt("on", "");
     toast("Tank-G connected");
     await refresh(true);
+    if (port && port.ble) { S.needPair = true; probePair(); }
     poll();
   }
   function retry() {
@@ -361,11 +384,6 @@
     if (!r.ok && !r.pair) toast(`${b.name}: ${r.err}`, "warn");
     await readFx(); paint();
   }
-  let pairWarnT = 0;
-  function pairWarn() {
-    if (performance.now() - pairWarnT < 8000) return; pairWarnT = performance.now();
-    toast("The Tank-G wants pairing. Remove “UltraRig” from this device's Bluetooth list, hold B+C on the pedal for 3 s, then connect again.", "warn", 9000);
-  }
 
   // ── painting ──────────────────────────────────────────────────────────────
   function blockTile(b) {
@@ -416,6 +434,8 @@
     pulse(false);
     $("#tg-bpm-s").textContent = "BPM";
     $("#tg-tuner").setAttribute("aria-pressed", String(!!(S.tuner && S.tuner.on)));
+    $("#tg-pairbar").hidden = !(S.needPair && port && port.ble);
+    $("#tg-pair").disabled = !!pairing; $("#tg-pair").textContent = pairing ? "Pairing…" : "Pair";
     paintBlocks();
     if (!$("#tg-grid").hidden) paintGrid();
   }
@@ -455,6 +475,7 @@
       if (b.id === "tg-connect") return connect(true, "usb");
       if (b.id === "tg-connect-ble") return connect(true, "ble");
       if (b.id === "tg-wake") return setWake(!wake);
+      if (b.id === "tg-pair") return pairAgain();
       if (b.id === "tg-reload") { closePort().finally(() => location.reload()); return; }
       if (b.dataset.scene != null) return scene(+b.dataset.scene);
       if (b.dataset.fx != null) return block(+b.dataset.fx);
