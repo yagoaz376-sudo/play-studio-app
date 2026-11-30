@@ -17,7 +17,7 @@
   const VIEW = `
   <section class="view" id="v-tankg" hidden>
     <header class="tg-top">
-      <button type="button" class="tg-conn" id="tg-conn" data-st="off" title="Tank-G connection"><span class="tg-dot" aria-hidden="true"></span><b translate="no">Tank-G</b><span id="tg-conn-t">Not connected</span></button>
+      <div class="dev-switch tg-topsw" role="group" aria-label="Pedal"></div>
       <span class="tg-sp"></span>
       <button type="button" class="tg-chip" id="tg-tap" title="Tap the beat: sets the Tank-G's tempo"><b class="mono" id="tg-bpm">—</b><span id="tg-bpm-s">BPM</span></button>
       <button type="button" class="tg-chip" id="tg-tuner" aria-pressed="false" title="Turns the Tank-G's tuner on or off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"/><circle cx="12" cy="17" r="3"/><path d="M5.5 7.5l2 2M18.5 7.5l-2 2"/></svg><span>Tuner</span></button>
@@ -64,16 +64,17 @@
     if (!rail || !nav || !main) return false;
     let last = "palco"; try { last = localStorage.getItem("tg-lastplay") || "palco"; } catch {}
     const sw = document.createElement("div"); sw.className = "dev-switch"; sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Pedal");
-    sw.innerHTML = `<button type="button" class="dev-b" data-dev="play" data-view="${esc(last)}" aria-pressed="true" title="Play Studio"><span class="dev-ic">${PLAY_ICON}<i class="dev-dot" aria-hidden="true"></i></span><span translate="no">Play</span></button>`
-      + `<button type="button" class="dev-b" data-dev="tankg" data-view="tankg" aria-pressed="false" title="Tank-G"><span class="dev-ic">${ICON}<i class="dev-dot" id="dev-dot-tg" aria-hidden="true"></i></span><span translate="no">Tank-G</span></button>`;
-    rail.insertBefore(sw, nav);
+    const SWITCH = `<button type="button" class="dev-b" data-dev="play" data-view="${esc(last)}" aria-pressed="true" title="Play Studio"><span class="dev-ic">${PLAY_ICON}<i class="dev-dot" aria-hidden="true"></i></span><span translate="no">Play</span></button>`
+      + `<button type="button" class="dev-b" data-dev="tankg" data-view="tankg" aria-pressed="false" title="Tank-G"><span class="dev-ic">${ICON}<i class="dev-dot tg" aria-hidden="true"></i></span><span translate="no">Tank-G</span></button>`;
+    sw.innerHTML = SWITCH; rail.insertBefore(sw, nav);
     main.insertAdjacentHTML("beforeend", VIEW);
+    $(".tg-topsw").innerHTML = SWITCH;
     document.body.insertAdjacentHTML("beforeend", SHEET);
     if (SIM) $("#tg-try-sim").hidden = true;
     const sync = () => {
       const v = document.body.dataset.view || "palco", dev = v === "tankg" ? "tankg" : "play";
       if (document.body.dataset.dev !== dev) document.body.dataset.dev = dev;
-      if (dev === "play") { const pb = $('.dev-b[data-dev="play"]'); if (pb.dataset.view !== v) { pb.dataset.view = v; try { localStorage.setItem("tg-lastplay", v); } catch {} } }
+      if (dev === "play") for (const pb of $$('.dev-b[data-dev="play"]')) if (pb.dataset.view !== v) { pb.dataset.view = v; try { localStorage.setItem("tg-lastplay", v); } catch {} }
       for (const b of $$(".dev-b")) b.setAttribute("aria-pressed", String(b.dataset.dev === dev));
     };
     new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
@@ -303,9 +304,7 @@
     const on = S.st === "on";
     $("#tg-gate").hidden = on; $("#tg-body").hidden = !on;
     for (const id of ["#tg-tap", "#tg-tuner"]) $(id).hidden = !on;
-    const c = $("#tg-conn"); c.dataset.st = S.st;
-    $("#tg-conn-t").textContent = on ? (SIM ? "Simulated" : "USB") : S.st === "connecting" ? "Connecting…" : "Not connected";
-    $("#dev-dot-tg").dataset.st = S.st;
+    for (const d of $$(".dev-dot.tg")) d.dataset.st = S.st;
     const noSerial = !SIM && !("serial" in navigator);
     $("#tg-noserial").hidden = !noSerial; $("#tg-connect").hidden = noSerial;
     $("#tg-gate-st").textContent = S.msg || "Plug the pedal into this computer, then press Connect.";
@@ -354,7 +353,6 @@
     $("#v-tankg").addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b || b.disabled) return;
       if (b.id === "tg-connect") return connect(true);
-      if (b.id === "tg-conn") return S.st === "on" ? toast(S.fw ? "Firmware: " + S.fw : "Tank-G connected") : connect(true);
       if (b.id === "tg-wake") return setWake(!wake);
       if (b.dataset.scene != null) return scene(+b.dataset.scene);
       if (b.dataset.fx != null) return block(+b.dataset.fx);

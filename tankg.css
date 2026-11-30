@@ -90,16 +90,25 @@ body[data-dev="play"]:has(#gate:not([hidden])) .gate { background: none; -webkit
 .tg-none { margin: auto; color: var(--faint); font-weight: 600; }
 
 /* scenes: one row of four */
-.tg-scenes { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; height: clamp(54px, 10vh, 84px); }
+.tg-scenes { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; height: clamp(80px, 16vh, 136px); }
 .tg-scene { min-width: 0; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 20px; padding: 0 8px;
   background: var(--glass); border: 1px solid var(--stroke); box-shadow: var(--hl), var(--shadow-sm); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
   transition: background-color .15s, border-color .15s, box-shadow .15s, transform .12s; touch-action: manipulation; }
-.tg-scene .n { font-size: 26px; font-weight: 600; line-height: 1; color: var(--sc); }
-.tg-scene .l { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.tg-scene .n { font-size: clamp(28px, 4.2vh, 40px); font-weight: 600; line-height: 1; color: var(--sc); }
+.tg-scene .l { font-size: 15px; font-weight: 700; color: var(--muted); white-space: nowrap; }
 .tg-scene[aria-pressed="true"] { background: color-mix(in srgb, var(--sc) 28%, var(--glass)); border-color: color-mix(in srgb, var(--sc) 70%, transparent);
   box-shadow: var(--hl), 0 8px 26px color-mix(in srgb, var(--sc) 34%, transparent); }
 .tg-scene[aria-pressed="true"] .l { color: var(--text); }
 .tg-scene.empty { opacity: .4; border-style: dashed; box-shadow: none; }
+
+/* Tank-G mode: no menu (left rail / bottom bar); the pedal switch sits in the top bar instead */
+body[data-dev="tankg"] .rail { display: none !important; }
+body[data-dev="tankg"] .app { grid-template-columns: 1fr; }
+body[data-dev="tankg"] .main { padding-left: 22px; }
+.tg-top .dev-switch { flex-direction: row; margin: 0; padding: 3px; gap: 3px; border-radius: 999px; background: var(--glass-in); }
+.tg-top .dev-b { width: auto; height: 38px; padding: 0 14px; flex-direction: row; gap: 8px; font-size: 13.5px; border-radius: 999px; }
+.tg-top .dev-b[data-dev="tankg"] { display: flex; }
+.tg-top .dev-ic svg { width: 18px; height: 18px; }
 
 /* preset sheet */
 .tg-grid-card { width: min(460px, 100%); max-height: min(640px, 100%); }
@@ -114,7 +123,7 @@ body[data-dev="play"]:has(#gate:not([hidden])) .gate { background: none; -webkit
 @media (max-width: 700px) {
   body[data-view="tankg"] { overflow: hidden; }
   body[data-view="tankg"] .app { height: 100dvh; }
-  body[data-view="tankg"] .main { height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  body[data-view="tankg"] .main { height: 100dvh; min-height: 0; overflow: hidden; padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); }
   .rail nav { gap: 2px; }
   .rail nav button { width: auto; flex: 1 1 0; min-width: 0; font-size: 9.5px; padding-left: 0; padding-right: 0; }
   /* bottom bar: Play connected = a compact "Tank-G" button before the six tabs; otherwise both sides, centered */
@@ -126,10 +135,12 @@ body[data-dev="play"]:has(#gate:not([hidden])) .gate { background: none; -webkit
   #v-tankg, .tg-body { gap: 10px; }
   .tg-conn, .tg-chip { height: 38px; padding: 0 11px; font-size: 12px; } .tg-chip.tg-icon { width: 38px; }
   #tg-tap { min-width: 70px; } .tg-top { gap: 6px; }
-  #tg-conn-t { display: none; }
   .tg-preset { padding: 5px; } .tg-arrow { width: 42px; height: 42px; } .tg-pname { height: 42px; gap: 10px; } .tg-pname b { font-size: 17px; } .tg-pname span { font-size: 14.5px; }
   .tg-blocks { gap: 8px; } .tg-btiles { gap: 8px; } .tg-fx { border-radius: 18px; } .tg-fx b { font-size: 15px; } .tg-fx i { top: 9px; right: 9px; width: 8px; height: 8px; }
-  .tg-scenes { gap: 8px; height: 56px; } .tg-scene { flex-direction: column; gap: 2px; border-radius: 16px; } .tg-scene .n { font-size: 20px; } .tg-scene .l { font-size: 10.5px; }
+  .tg-scenes { gap: 8px; height: clamp(76px, 12vh, 104px); } .tg-scene { flex-direction: column; gap: 4px; border-radius: 18px; } .tg-scene .n { font-size: 28px; } .tg-scene .l { font-size: 12px; }
+  .tg-top .dev-b { height: 38px; width: 46px; padding: 0; justify-content: center; }
+  .tg-top .dev-b > span[translate] { display: none; }
+  .tg-top .dev-ic svg { width: 16px; height: 16px; }
   .tg-gate { padding: 20px 18px; }
 }
 @media (prefers-reduced-motion: reduce) { #tg-tap.beat, .tg-conn[data-st="connecting"] .tg-dot { animation: none; } .tg-scene, .tg-fx { transition: none; } }
