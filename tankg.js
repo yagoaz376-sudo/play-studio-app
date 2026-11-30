@@ -105,7 +105,7 @@
     const top = $(".tg-topsw"); top.className = "tg-brand";
     top.removeAttribute("role"); top.removeAttribute("aria-label");
     top.innerHTML = `<span class="tg-brand-ic" aria-hidden="true">${ICON}</span><b translate="no">UltraRig Remote</b><i class="dev-dot tg" aria-hidden="true"></i>`;
-    $("#tg-gate").insertAdjacentHTML("beforeend", `<p class="tg-gate-legal">Free, independent project for the Tank-G with UltraRig alpha 13.1. Not made or endorsed by M-VAVE or by the UltraRig author. It only changes the pedal live: nothing is saved on it.</p>`);
+    $("#tg-gate").insertAdjacentHTML("beforeend", `<p class="tg-gate-legal">A stage controller: presets, scenes, blocks on/off, tap tempo and tuner. It doesn&#39;t edit parameters or save presets (use the UltraRig app for that). Free, independent project for UltraRig alpha 13.1, not made or endorsed by M-VAVE or the UltraRig author.</p>`);
     document.body.insertAdjacentHTML("beforeend", SHEET);
     if (SIM) $("#tg-try-sim").hidden = true;
     return true;
