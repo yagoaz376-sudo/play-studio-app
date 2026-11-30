@@ -3,11 +3,13 @@
 (function (root) {
   "use strict";
   function createSim(opts = {}) {
+    const uneven = typeof location !== "undefined" && new URLSearchParams(location.search).get("tgsim") === "uneven";
     const lat = opts.latency == null ? 15 : opts.latency;
     const st = {
       preset: 0, scene: 3, bpm: 1200, tuner: 0, mute: 1, ref: 440,
       empty: new Set(opts.emptyPresets || [6, 7, 13, 22, 23, 30, 31]),
-      fx: [["P0", "comp", 1], ["P1", "klon", 1], ["P2", "ts9", 1], ["Q0", "vintage", 1], ["Q1", "plate", 1], ["Q2", "boost", 0]].map(([s, n, o], id) => ({ s, n, o, id })),
+      fx: (uneven ? [["P0", "comp", 1], ["P1", "klon", 1], ["P2", "ts9", 0], ["P3", "fuzz", 0], ["P4", "chorus", 1], ["Q0", "plate", 1]]
+        : [["P0", "comp", 1], ["P1", "klon", 1], ["P2", "ts9", 1], ["Q0", "vintage", 1], ["Q1", "plate", 1], ["Q2", "boost", 0]]).map(([s, n, o], id) => ({ s, n, o, id })),
       scenes: {}, silent: new Set(opts.silent || []),   // silent: commands it never answers (timeout tests)
     };
     const scenesOf = n => st.scenes[n] || (st.scenes[n] = n % 3 === 1 ? [true, true, false, true] : [true, true, true, true]);

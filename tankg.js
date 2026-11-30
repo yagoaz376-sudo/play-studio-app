@@ -290,17 +290,23 @@
     return `<button type="button" class="tg-fx" data-fx="${b.id}" aria-pressed="${b.on}"${S.fxBusy.has(b.id) ? ' data-busy="1"' : ""}>`
       + `<i aria-hidden="true"></i><b translate="no">${esc(b.name)}</b><small>${b.on ? "On" : "Off"}</small></button>`;
   }
-  function blockGroup(list, title) {
-    return list.length ? `<div class="tg-bgroup"><span class="cap-lbl">${title}</span><div class="tg-btiles" style="--n:${list.length}">${list.map(blockTile).join("")}</div></div>` : "";
+  // Every tile has the same size whatever the split before/after the amp: both rows share one column count
+  // (at least 3; at most 3 on a phone, 6 elsewhere) and a row with more blocks wraps and gets more height.
+  const PHONE = matchMedia("(max-width: 700px)");
+  function blockGroup(list, title, cols) {
+    const rows = Math.ceil(list.length / cols);
+    return list.length ? `<div class="tg-bgroup" style="flex-grow:${rows}"><span class="cap-lbl">${title}</span><div class="tg-btiles" style="--cols:${cols}">${list.map(blockTile).join("")}</div></div>` : "";
   }
   function paintBlocks() {
     const fx = S.fx, box = $("#tg-blocks");
-    const sig = fx ? JSON.stringify(fx.blocks) + [...S.fxBusy] : "";
+    const sig = fx ? JSON.stringify(fx.blocks) + [...S.fxBusy] + PHONE.matches : "";
     if (box.dataset.sig === sig) return;
     box.dataset.sig = sig;
     if (!fx) { box.innerHTML = '<p class="tg-none">…</p>'; return; }
     if (!fx.blocks.length) { box.innerHTML = '<p class="tg-none">No blocks on this preset</p>'; return; }
-    box.innerHTML = blockGroup(fx.blocks.filter(b => b.slot[0] === "P"), "Before the amp") + blockGroup(fx.blocks.filter(b => b.slot[0] !== "P"), "After the amp");
+    const pre = fx.blocks.filter(b => b.slot[0] === "P"), post = fx.blocks.filter(b => b.slot[0] !== "P");
+    const cols = Math.min(PHONE.matches ? 3 : 6, Math.max(3, pre.length, post.length));
+    box.innerHTML = blockGroup(pre, "Before the amp", cols) + blockGroup(post, "After the amp", cols);
   }
   function paint() {
     const on = S.st === "on";
@@ -390,6 +396,7 @@
 
   if (!mount()) return;
   wire(); paint();
+  PHONE.addEventListener("change", () => paint());
   window.TankG = { S, LOG, send, connect, disconnect, get queue() { return queue; } };   // debug hook
   // reconnect by itself: a port the user already chose (or the sim) opens without asking again
   if (SIM) connect(false);
