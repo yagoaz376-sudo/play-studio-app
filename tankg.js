@@ -205,7 +205,10 @@
   async function refresh(all, fxs = true) {
     const a = await send("SNAPS", { quiet: true }); if (a.ok) { const s = P.parseSnaps(a.reply); if (s) { S.scenes = s.saved; S.scene = s.current; } }
     const b = await send("LVL", { quiet: true }); if (b.ok) { const l = P.parseLvl(b.reply); if (l && l.preset != null && S.want == null) S.preset = l.preset; }
-    if (all) { const c = await send("TUNER", { quiet: true }); if (c.ok) S.tuner = P.parseTuner(c.reply); }
+    if (all) {
+      const c = await send("TUNER", { quiet: true }); if (c.ok) S.tuner = P.parseTuner(c.reply);
+      const d = await send("BPM", { quiet: true }); const m = d.ok && /^BPM\s+([\d.]+)/.exec(d.reply); if (m && S.bpm == null) S.bpm = +m[1];   // bare BPM = read
+    }
     if (all || fxs) await readFx();
     paint();
   }
@@ -257,9 +260,8 @@
   function tap() {
     if (!need()) return;
     const bpm = tapper.tap(performance.now());
-    const el = $("#tg-tap"); el.classList.remove("beat"); void el.offsetWidth; el.classList.add("beat");
     if (bpm == null) { $("#tg-bpm-s").textContent = "tap again"; return; }
-    S.bpm = bpm; paint();
+    S.bpm = bpm; paint(); pulse(true);                       // the blink starts on the finger
     clearTimeout(tapSendT);                                 // one BPM line per beat at most, the latest value
     tapSendT = setTimeout(async () => { const r = await send(P.bpmCommand(bpm), { group: "bpm" }); if (r.ok) { const m = /BPM\s+([\d.]+)/.exec(r.reply); if (m) { S.bpm = +m[1]; paint(); } } }, 30);
   }
@@ -322,10 +324,19 @@
       b.title = saved === false ? "Empty on this preset" : "";
     }
     $("#tg-bpm").textContent = S.bpm == null ? "—" : String(S.bpm);
+    pulse(false);
     $("#tg-bpm-s").textContent = "BPM";
     $("#tg-tuner").setAttribute("aria-pressed", String(!!(S.tuner && S.tuner.on)));
     paintBlocks();
     if (!$("#tg-grid").hidden) paintGrid();
+  }
+  // the BPM button blinks on the beat: a CSS animation one beat long, restarted when the tempo changes or on a tap
+  function pulse(restart) {
+    const tb = $("#tg-tap"), beat = S.bpm ? (60 / S.bpm).toFixed(4) + "s" : "";
+    if (!beat) { tb.classList.remove("pulse"); tb.style.removeProperty("--beat"); return; }
+    if (tb.style.getPropertyValue("--beat") === beat && !restart && tb.classList.contains("pulse")) return;
+    tb.style.setProperty("--beat", beat);
+    tb.classList.remove("pulse"); void tb.offsetWidth; tb.classList.add("pulse");
   }
   function paintGrid() {
     const cur = S.want != null ? S.want : S.preset, rows = [];

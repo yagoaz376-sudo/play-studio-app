@@ -40,8 +40,12 @@ body[data-dev="play"]:has(#gate:not([hidden])) .gate { background: none; -webkit
 #tg-tuner[aria-pressed="true"] { color: var(--on); border-color: color-mix(in srgb, var(--on) 55%, transparent); background: color-mix(in srgb, var(--on) 16%, var(--glass)); }
 #tg-tap { gap: 6px; min-width: 92px; justify-content: center; }
 #tg-tap b { color: var(--text); font-size: 15px; }
-#tg-tap.beat { animation: tgbeat .25s ease-out; }
-@keyframes tgbeat { 0% { box-shadow: var(--hl), 0 0 0 3px var(--accent); } 100% { box-shadow: var(--hl), var(--shadow-sm); } }
+#tg-tap.pulse { animation: tgbeat var(--beat) linear infinite; }
+@keyframes tgbeat {
+  0%, 14% { background: color-mix(in srgb, var(--accent) 55%, var(--glass)); border-color: var(--accent); box-shadow: var(--hl), 0 0 18px color-mix(in srgb, var(--accent) 60%, transparent); color: #fff; }
+  32%, 100% { background: var(--glass); border-color: var(--stroke); box-shadow: var(--hl), var(--shadow-sm); }
+}
+#tg-tap.pulse b { color: inherit; }
 .tg-chip[hidden] { display: none; }
 
 /* not connected */
@@ -143,4 +147,4 @@ body[data-dev="tankg"] .main { padding-left: 22px; }
   .tg-top .dev-ic svg { width: 16px; height: 16px; }
   .tg-gate { padding: 20px 18px; }
 }
-@media (prefers-reduced-motion: reduce) { #tg-tap.beat, .tg-conn[data-st="connecting"] .tg-dot { animation: none; } .tg-scene, .tg-fx { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #tg-tap.pulse, .tg-conn[data-st="connecting"] .tg-dot { animation: none; } .tg-scene, .tg-fx { transition: none; } }
