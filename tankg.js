@@ -386,10 +386,23 @@
   }
 
   // ── painting ──────────────────────────────────────────────────────────────
+  // Effect family from the block's name, like the LED colours of real pedals (tankg.css: [data-cat]).
+  // Unknown names fall back to "fx". The family caption is a proper name too (not translated).
+  const CATS = [
+    ["dyn", "Dynamics", /comp|gate|boost|eq|vol|limit|sustain/i],
+    ["drive", "Drive", /ts9|ts808|tube|klon|fuzz|drive|od\b|overdrive|dist|muff|rat\b|blues|screamer|bd2|sd1|centaur|crunch|ds1/i],
+    ["mod", "Mod", /chorus|phaser|flang|trem|vibe|uni|rotary|leslie|mod|ensemble/i],
+    ["pitch", "Pitch", /wah|pitch|whammy|octa|harm|env|filter|synth/i],
+    ["delay", "Delay", /delay|echo|tape|dly|vintage|analog/i],
+    ["verb", "Reverb", /plate|hall|room|spring|verb|shimmer|ambien|church|cave/i],
+  ];
+  const catOf = name => CATS.find(c => c[2].test(name)) || ["fx", "FX"];
   function blockTile(b, inSplit) {
-    return `<button type="button" class="tg-fx" data-fx="${b.id}" aria-pressed="${b.on}"${S.fxBusy.has(b.id) ? ' data-busy="1"' : ""}>`
+    const [cat, label] = catOf(b.name);
+    return `<button type="button" class="tg-fx" data-cat="${cat}" data-fx="${b.id}" aria-pressed="${b.on}"${S.fxBusy.has(b.id) ? ' data-busy="1"' : ""}>`
       + (inSplit && b.lane ? `<em class="tg-lane" translate="no">${"AB"[b.lane - 1] || b.lane}</em>` : "")
-      + `<span class="tg-st"><small translate="no">${b.on ? "On" : "Off"}</small><i aria-hidden="true"></i></span><b translate="no">${esc(b.name)}</b></button>`;
+      + `<span class="tg-st"><small translate="no">${b.on ? "On" : "Off"}</small><i aria-hidden="true"></i></span>`
+      + `<span class="tg-nm"><b translate="no">${esc(b.name)}</b><u translate="no">${label}</u></span></button>`;
   }
   // Every tile has the same size whatever the split before/after the amp: both rows share one column count
   // (at least 3; at most 3 on a phone, 6 elsewhere) and a row with more blocks wraps and gets more height.
