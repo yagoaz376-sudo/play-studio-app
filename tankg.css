@@ -265,8 +265,10 @@ body[data-view="tankg"] { background: radial-gradient(110vw 55vh at 50% -14%, co
 
 @media (max-width: 700px) {
   #v-tankg .tg-fx { border-radius: 16px; }
-  .tg-nm u { font-size: 8.5px; letter-spacing: .12em; }
-  .tg-split .tg-nm { justify-items: center; gap: 2px; }
+  /* phone: no family caption (the colour says it), and in stereo tiles the pill keeps only its light */
+  .tg-nm u { display: none; }
+  .tg-split .tg-st small { display: none; } .tg-split .tg-st { padding: 3px; }
+  .tg-split .tg-fx { padding: 4px 22px; }
   #v-tankg .tg-arrow { width: 38px; height: 38px; } #v-tankg .tg-pname { height: 38px; }
 }
 @media (prefers-reduced-motion: reduce) { #tg-tap.pulse, .tg-conn[data-st="connecting"] .tg-dot { animation: none; } .tg-scene, .tg-fx { transition: none; } }
