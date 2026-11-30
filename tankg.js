@@ -19,8 +19,10 @@
     <header class="tg-top">
       <div class="dev-switch tg-topsw" role="group" aria-label="Pedal"></div>
       <span class="tg-sp"></span>
+      <div class="tg-tools" id="tg-tools">
       <button type="button" class="tg-chip" id="tg-tap" title="Tap the beat: sets the Tank-G's tempo"><b class="mono" id="tg-bpm">—</b><span id="tg-bpm-s">BPM</span></button>
       <button type="button" class="tg-chip" id="tg-tuner" aria-pressed="false" title="Turns the Tank-G's tuner on or off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"/><circle cx="12" cy="17" r="3"/><path d="M5.5 7.5l2 2M18.5 7.5l-2 2"/></svg><span>Tuner</span></button>
+      </div>
       <button type="button" class="tg-chip tg-icon" id="tg-wake" aria-pressed="false" title="Keeps the screen from turning off while you play" aria-label="Keep the screen on"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg></button>
     </header>
 
@@ -311,7 +313,7 @@
   function paint() {
     const on = S.st === "on";
     $("#tg-gate").hidden = on; $("#tg-body").hidden = !on;
-    for (const id of ["#tg-tap", "#tg-tuner"]) $(id).hidden = !on;
+    $("#tg-tools").hidden = !on;
     for (const d of $$(".dev-dot.tg")) d.dataset.st = S.st;
     const noSerial = !SIM && !("serial" in navigator);
     $("#tg-noserial").hidden = !noSerial; $("#tg-connect").hidden = noSerial;
@@ -322,7 +324,8 @@
     $("#tg-p").textContent = shown == null || shown < 0 ? "—" : P.presetLabel(shown);
     const nm = shown != null && shown >= 0 ? NAMES[shown] : null;
     const sub = $("#tg-p-sub");
-    sub.textContent = S.want != null ? "loading…" : shown === -1 ? "no preset loaded" : nm || "";
+    sub.textContent = S.want != null ? "loading…" : shown === -1 ? "no preset loaded" : nm || (shown != null ? `bank ${Math.floor(shown / 4) + 1}` : "");
+    sub.classList.toggle("faint", !nm || S.want != null);
     sub.setAttribute("translate", nm && S.want == null ? "no" : "yes");
     for (const b of $$(".tg-scene")) {
       const k = +b.dataset.scene, saved = S.scenes ? S.scenes[k] : null;
@@ -396,7 +399,12 @@
 
   if (!mount()) return;
   wire(); paint();
-  PHONE.addEventListener("change", () => paint());
+  function placeTools() {
+    const tools = $("#tg-tools");
+    if (PHONE.matches) $("#tg-body").insertBefore(tools, $(".tg-scenes")); else $(".tg-top").insertBefore(tools, $("#tg-wake"));
+  }
+  placeTools();
+  PHONE.addEventListener("change", () => { placeTools(); paint(); });
   window.TankG = { S, LOG, send, connect, disconnect, get queue() { return queue; } };   // debug hook
   // reconnect by itself: a port the user already chose (or the sim) opens without asking again
   if (SIM) connect(false);
