@@ -23,6 +23,7 @@
       <button type="button" class="tg-chip" id="tg-tap" title="Tap the beat: sets the Tank-G's tempo"><b class="mono" id="tg-bpm">—</b><span id="tg-bpm-s">BPM</span></button>
       <button type="button" class="tg-chip" id="tg-tuner" aria-pressed="false" title="Turns the Tank-G's tuner on or off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"/><circle cx="12" cy="17" r="3"/><path d="M5.5 7.5l2 2M18.5 7.5l-2 2"/></svg><span>Tuner</span></button>
       </div>
+      <button type="button" class="tg-chip tg-icon" id="tg-reload" title="Reload the page" aria-label="Reload the page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
       <button type="button" class="tg-chip tg-icon" id="tg-wake" aria-pressed="false" title="Keeps the screen from turning off while you play" aria-label="Keep the screen on"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg></button>
     </header>
 
@@ -219,8 +220,8 @@
       if (SIM) await openSim();
       else if (LINK === "ble") {
         if (!HAS_BLE) return setSt("off", "");
-        let d = bleDev;
-        if (!d && navigator.bluetooth.getDevices) { try { d = (await navigator.bluetooth.getDevices()).find(x => /^UltraRig/i.test(x.name || "")) || null; } catch {} }
+        let d = pick ? null : bleDev;
+        if (!d && !pick && navigator.bluetooth.getDevices) { try { d = (await navigator.bluetooth.getDevices()).find(x => /^UltraRig/i.test(x.name || "")) || null; } catch {} }
         if (!d && pick) d = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: "UltraRig" }], optionalServices: [NUS] });
         if (!d) return setSt("off", "Turn the Tank-G on, then press Connect by Bluetooth.");
         await openBle(d);
@@ -236,7 +237,11 @@
       const m = String(e && e.message || e);
       if (/No port selected|NotFoundError|cancel/i.test(m + (e && e.name))) return setSt("off", LINK === "ble" ? "No pedal chosen. Press Connect by Bluetooth and pick “UltraRig”. Not in the list? Hold B+C on the pedal for 3 s." : "No port chosen. Press Connect by USB and pick “Dispositivo Serial USB”.");
       log("✕ ", "open: " + m);
-      if (LINK === "ble") { setSt("off", "Couldn't connect by Bluetooth: " + m); return retry(); }
+      if (LINK === "ble") {
+        setSt("off", "Couldn't connect by Bluetooth: " + m);
+        if (/^connect:/.test(m) && !pick) { bleDev = null; wantOpen = false; return; }   // stale: wait for a tap on Connect
+        return retry();
+      }
       const busy = /access|denied|in use|Failed to open/i.test(m);
       setSt("off", busy ? "The port is busy: close the UltraRig Editor (and the UltraRig web page), then it reconnects by itself." : "Couldn't open the port: " + m);
       return retry();
@@ -450,6 +455,7 @@
       if (b.id === "tg-connect") return connect(true, "usb");
       if (b.id === "tg-connect-ble") return connect(true, "ble");
       if (b.id === "tg-wake") return setWake(!wake);
+      if (b.id === "tg-reload") { closePort().finally(() => location.reload()); return; }
       if (b.dataset.scene != null) return scene(+b.dataset.scene);
       if (b.dataset.fx != null) return block(+b.dataset.fx);
       if (b.dataset.pstep) return stepPreset(+b.dataset.pstep);
