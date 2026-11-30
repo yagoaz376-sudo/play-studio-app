@@ -56,14 +56,28 @@
       <div class="tg-grid" id="tg-grid-b" translate="no"></div>
     </div>
   </div>`;
+  // Pedal switch (Play Studio ⇄ Tank-G) where the logo was. Both buttons carry data-view, so app.js's own setView()
+  // does the switching; the Play button remembers the last Play page. body[data-dev] drives the CSS (tankg.css).
+  const PLAY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 14v-4M8 18V6M12 15V9M16 20V4M20 14v-4"/></svg>';
   function mount() {
-    const nav = $(".rail nav"), main = $(".main");
-    if (!nav || !main) return false;
-    const b = document.createElement("button"); b.dataset.view = "tankg"; b.className = "tg-rail"; b.innerHTML = ICON + '<span translate="no">Tank-G</span><i class="tg-rail-dot" aria-hidden="true"></i>';
-    nav.appendChild(b);
+    const rail = $(".rail"), nav = $(".rail nav"), main = $(".main");
+    if (!rail || !nav || !main) return false;
+    let last = "palco"; try { last = localStorage.getItem("tg-lastplay") || "palco"; } catch {}
+    const sw = document.createElement("div"); sw.className = "dev-switch"; sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Pedal");
+    sw.innerHTML = `<button type="button" class="dev-b" data-dev="play" data-view="${esc(last)}" aria-pressed="true" title="Play Studio"><span class="dev-ic">${PLAY_ICON}<i class="dev-dot" aria-hidden="true"></i></span><span translate="no">Play</span></button>`
+      + `<button type="button" class="dev-b" data-dev="tankg" data-view="tankg" aria-pressed="false" title="Tank-G"><span class="dev-ic">${ICON}<i class="dev-dot" id="dev-dot-tg" aria-hidden="true"></i></span><span translate="no">Tank-G</span></button>`;
+    rail.insertBefore(sw, nav);
     main.insertAdjacentHTML("beforeend", VIEW);
     document.body.insertAdjacentHTML("beforeend", SHEET);
     if (SIM) $("#tg-try-sim").hidden = true;
+    const sync = () => {
+      const v = document.body.dataset.view || "palco", dev = v === "tankg" ? "tankg" : "play";
+      if (document.body.dataset.dev !== dev) document.body.dataset.dev = dev;
+      if (dev === "play") { const pb = $('.dev-b[data-dev="play"]'); if (pb.dataset.view !== v) { pb.dataset.view = v; try { localStorage.setItem("tg-lastplay", v); } catch {} } }
+      for (const b of $$(".dev-b")) b.setAttribute("aria-pressed", String(b.dataset.dev === dev));
+    };
+    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+    sync();
     return true;
   }
 
@@ -291,7 +305,7 @@
     for (const id of ["#tg-tap", "#tg-tuner"]) $(id).hidden = !on;
     const c = $("#tg-conn"); c.dataset.st = S.st;
     $("#tg-conn-t").textContent = on ? (SIM ? "Simulated" : "USB") : S.st === "connecting" ? "Connecting…" : "Not connected";
-    const rd = $(".tg-rail-dot"); if (rd) rd.dataset.st = S.st;
+    $("#dev-dot-tg").dataset.st = S.st;
     const noSerial = !SIM && !("serial" in navigator);
     $("#tg-noserial").hidden = !noSerial; $("#tg-connect").hidden = noSerial;
     $("#tg-gate-st").textContent = S.msg || "Plug the pedal into this computer, then press Connect.";

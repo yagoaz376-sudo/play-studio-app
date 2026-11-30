@@ -4,11 +4,23 @@
 body[data-view="tankg"] .top, body[data-view="tankg"] .gate { display: none !important; }
 body[data-view="tankg"] .midi-alarm, body[data-view="tankg"] .pe-note { display: none !important; }
 
-/* rail: a 7th button, with the Tank-G link's own dot */
-.tg-rail { position: relative; }
-.tg-rail-dot { position: absolute; top: 7px; right: 15px; width: 8px; height: 8px; border-radius: 50%; display: none; box-shadow: 0 0 0 2px var(--bg); }
-.tg-rail-dot[data-st="on"] { display: block; background: var(--on); box-shadow: 0 0 0 2px var(--bg), 0 0 8px var(--on); }
-.tg-rail-dot[data-st="connecting"] { display: block; background: var(--warn); }
+/* Pedal switch (Play Studio ⇄ Tank-G) in place of the logo; each side has its own connection dot.
+   Play pages exist only while the Play pedal is connected (app.js hides #gate then); otherwise only the connect card. */
+.rail .logo { display: none; }
+.dev-switch { display: flex; flex-direction: column; gap: 4px; padding: 4px; border-radius: 22px; background: var(--glass-in); margin-bottom: 10px; flex: none; }
+.dev-b { width: 64px; padding: 9px 0 7px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; gap: 5px; color: var(--faint); font-size: 10.5px; font-weight: 700; touch-action: manipulation; }
+.dev-b:hover { color: var(--text); }
+.dev-b[aria-pressed="true"] { background: var(--glass-2); box-shadow: var(--hl), var(--shadow-sm); color: var(--accent); }
+.dev-b:active { transform: scale(.94); }
+.dev-ic { position: relative; display: grid; }
+.dev-ic svg { width: 20px; height: 20px; }
+.dev-dot { position: absolute; top: -3px; right: -7px; width: 8px; height: 8px; border-radius: 50%; background: var(--faint); box-shadow: 0 0 0 2px var(--bg); opacity: .6; }
+.dev-dot[data-st="on"], body:has(#gate[hidden]) .dev-b[data-dev="play"] .dev-dot { background: var(--on); opacity: 1; box-shadow: 0 0 0 2px var(--bg), 0 0 8px var(--on); }
+.dev-dot[data-st="connecting"] { background: var(--warn); opacity: 1; }
+body[data-dev="tankg"] .rail nav, body[data-dev="tankg"] .rail .conn { display: none; }
+body[data-dev="play"]:has(#gate:not([hidden])) .rail nav { display: none; }
+body[data-dev="play"]:has(#gate:not([hidden])) .main > :not(.gate) { display: none !important; }
+body[data-dev="play"]:has(#gate:not([hidden])) .gate { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 #v-tankg { gap: 12px; min-height: 0; }
 .tg-sp { flex: 1; }
@@ -105,10 +117,15 @@ body[data-view="tankg"] .midi-alarm, body[data-view="tankg"] .pe-note { display:
   body[data-view="tankg"] .main { height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   .rail nav { gap: 2px; }
   .rail nav button { width: auto; flex: 1 1 0; min-width: 0; font-size: 9.5px; padding-left: 0; padding-right: 0; }
-  .tg-rail-dot { right: calc(50% - 16px); top: 6px; }
+  /* bottom bar: Play connected = a compact "Tank-G" button before the six tabs; otherwise both sides, centered */
+  .rail { justify-content: center; align-items: center; gap: 6px; }
+  .dev-switch { flex-direction: row; margin: 0; padding: 3px; gap: 3px; border-radius: 24px; }
+  .dev-b { width: 60px; padding: 6px 0 5px; gap: 3px; font-size: 9.5px; border-radius: 20px; }
+  body[data-dev="play"]:has(#gate[hidden]) .dev-b[data-dev="play"] { display: none; }
+  body[data-dev="play"]:has(#gate[hidden]) .dev-switch { background: none; padding: 0; }
   #v-tankg, .tg-body { gap: 10px; }
   .tg-conn, .tg-chip { height: 38px; padding: 0 11px; font-size: 12px; } .tg-chip.tg-icon { width: 38px; }
-  #tg-tuner span { display: none; } #tg-tuner { width: 38px; padding: 0; justify-content: center; } #tg-tap { min-width: 74px; }
+  #tg-tap { min-width: 70px; } .tg-top { gap: 6px; }
   #tg-conn-t { display: none; }
   .tg-preset { padding: 5px; } .tg-arrow { width: 42px; height: 42px; } .tg-pname { height: 42px; gap: 10px; } .tg-pname b { font-size: 17px; } .tg-pname span { font-size: 14.5px; }
   .tg-blocks { gap: 8px; } .tg-btiles { gap: 8px; } .tg-fx { border-radius: 18px; } .tg-fx b { font-size: 15px; } .tg-fx i { top: 9px; right: 9px; width: 8px; height: 8px; }
