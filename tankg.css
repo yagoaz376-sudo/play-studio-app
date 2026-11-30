@@ -65,6 +65,13 @@ body[data-dev="play"]:has(#gate:not([hidden])) .gate { background: none; -webkit
 .tg-gate-btns .btn { text-decoration: none; padding: 11px 20px; font-size: 14px; }
 .tg-gate-btns .btn.primary { background: var(--accent); color: #fff; }
 .tg-gate-no { margin: 0; color: var(--warn); font-weight: 600; }
+.tg-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.tg-way { display: grid; gap: 8px; align-content: start; padding: 14px; border-radius: 20px; background: var(--glass-in); }
+.tg-way[hidden] { display: none; }
+.tg-way b { font-size: 15px; }
+.tg-way span { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.tg-way .btn { justify-self: start; padding: 11px 18px; font-size: 14px; background: var(--accent); color: #fff; margin-top: auto; }
+.tg-gate-note { margin: 0; color: var(--muted); font-size: 13px; }
 
 /* connected */
 .tg-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -158,6 +165,6 @@ body[data-dev="tankg"] .main { padding-left: 22px; }
   .tg-tools #tg-tap { width: auto; } .tg-tools #tg-tap b { font-size: 18px; }
   .tg-tools .tg-chip svg { width: 19px; height: 19px; }
   .tg-top .dev-ic svg { width: 16px; height: 16px; }
-  .tg-gate { padding: 20px 18px; }
+  .tg-gate { padding: 18px 16px; gap: 10px; } .tg-gate-ico, .tg-gate .tg-gate-btns { display: none; } .tg-way { padding: 12px; gap: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { #tg-tap.pulse, .tg-conn[data-st="connecting"] .tg-dot { animation: none; } .tg-scene, .tg-fx { transition: none; } }

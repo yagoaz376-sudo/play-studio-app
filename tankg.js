@@ -28,15 +28,23 @@
 
     <div class="tg-gate glass" id="tg-gate">
       <div class="tg-gate-ico" aria-hidden="true">${ICON}</div>
-      <h2>Connect the Tank-G by USB</h2>
-      <p class="tg-gate-st" id="tg-gate-st">Plug the pedal into this computer, then press Connect.</p>
-      <ul>
-        <li>Use a data USB cable straight into the computer (no hub).</li>
-        <li>Close the UltraRig Editor and the UltraRig web page: only one program can talk to the pedal at a time.</li>
-        <li>In the list, pick “Dispositivo Serial USB” (or “UltraRig”).</li>
-      </ul>
-      <div class="tg-gate-btns"><button type="button" class="btn primary" id="tg-connect">Connect</button><a class="btn" id="tg-try-sim" href="?tgsim">Try with a simulated Tank-G</a></div>
-      <p class="tg-gate-no" id="tg-noserial" hidden>This browser can't open USB ports. Use Chrome or Edge on a computer. iPhone and iPad can't use USB from a web page.</p>
+      <h2>Connect the Tank-G</h2>
+      <p class="tg-gate-st" id="tg-gate-st">Choose USB or Bluetooth.</p>
+      <div class="tg-ways">
+        <div class="tg-way" id="tg-way-usb">
+          <b>USB</b>
+          <span>Computer or Android (Chrome), with a data cable. In the list, pick “Dispositivo Serial USB”.</span>
+          <button type="button" class="btn primary" id="tg-connect">Connect by USB</button>
+        </div>
+        <div class="tg-way" id="tg-way-ble">
+          <b>Bluetooth</b>
+          <span>iPhone and iPad (in the Bluefy app), Android or computer. The pedal's Bluetooth light must be on: if it isn't, hold B+C for 3 s.</span>
+          <button type="button" class="btn primary" id="tg-connect-ble">Connect by Bluetooth</button>
+        </div>
+      </div>
+      <p class="tg-gate-note">Close the UltraRig Editor and the UltraRig app first: the pedal talks to one program at a time.</p>
+      <div class="tg-gate-btns"><a class="btn" id="tg-try-sim" href="?tgsim">Try with a simulated Tank-G</a></div>
+      <p class="tg-gate-no" id="tg-noserial" hidden>This browser can't reach the Tank-G. On iPhone and iPad, open this page in the Bluefy app (free on the App Store). On a computer or Android, use Chrome.</p>
     </div>
 
     <div class="tg-body" id="tg-body" hidden>
@@ -100,7 +108,15 @@
     while (box.children.length > 3) box.firstChild.remove();
   }
 
-  // ── transport: USB serial (Web Serial) or the simulator ──────────────────
+  // ── transport: USB serial (Web Serial), Bluetooth (Web Bluetooth, Nordic-UART style) or the simulator ──
+  // Bluetooth GATT (from the UltraRig app's own description): service 6e400001-…, the app writes RX (…0002, write with
+  // response), the pedal notifies TX (…0003); reading PAIR (…0004) starts the "Just Works" pairing. Without pairing the
+  // pedal answers reads only, and a change comes back "ERR <cmd> pair". Writes go in 20-byte pieces (no MTU on the web).
+  const NUS = "6e400001-b5a3-f393-e0a9-e50e24dcca9e", NUS_RX = "6e400002-b5a3-f393-e0a9-e50e24dcca9e",
+    NUS_TX = "6e400003-b5a3-f393-e0a9-e50e24dcca9e", NUS_PAIR = "6e400004-b5a3-f393-e0a9-e50e24dcca9e";
+  const HAS_USB = "serial" in navigator, HAS_BLE = !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
+  let bleDev = null;
+  const withTimeout = (p, ms, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(what + " timed out")), ms))]);
   let pollN = 0, port = null, reader = null, writer = null, queue = null, lb = null, pollT = 0, retryT = 0, retryN = 0, wantOpen = false;
   const enc = new TextEncoder();
   function newQueue(tx) {
@@ -129,6 +145,27 @@
     readLoop(p);
     return true;
   }
+  async function openBle(dev) {
+    bleDev = dev;
+    if (!dev.__tg) { dev.__tg = true; dev.addEventListener("gattserverdisconnected", () => { if (port && port.ble === dev) lost("The Tank-G's Bluetooth link dropped"); }); }
+    let server;
+    try { server = await withTimeout(dev.gatt.connect(), 15000, "Bluetooth connection"); }
+    catch (e) { if (!/133|GATT|timed out/i.test(String(e && e.message))) throw e; server = await withTimeout(dev.gatt.connect(), 15000, "Bluetooth connection"); }   // one retry
+    const svc = await server.getPrimaryService(NUS);
+    const rx = await svc.getCharacteristic(NUS_RX), tx = await svc.getCharacteristic(NUS_TX);
+    const dec = new TextDecoder();
+    newQueue({ write: async line => {
+      const bytes = enc.encode(line);
+      for (let i = 0; i < bytes.length; i += 20) { const part = bytes.slice(i, i + 20); await (rx.writeValueWithResponse ? rx.writeValueWithResponse(part) : rx.writeValue(part)); }
+    } });
+    if (!tx.__tg) { tx.__tg = true; tx.addEventListener("characteristicvaluechanged", e => feed(dec.decode(e.target.value, { stream: true }))); }
+    await tx.startNotifications();
+    port = { ble: dev };
+    // pairing: reading PAIR asks the phone to pair (no PIN); already paired = it just answers
+    try { const pc = await svc.getCharacteristic(NUS_PAIR); await withTimeout(pc.readValue(), 30000, "Pairing"); }
+    catch (e) { log("✕ ", "pair read: " + (e && e.message || e)); }
+    return true;
+  }
   async function readLoop(p) {
     const dec = new TextDecoder();
     try {
@@ -142,6 +179,7 @@
     const p = port; port = null; clearTimeout(pollT);
     if (queue) queue.abort("disconnected"); queue = null;
     if (!p || p.sim) return;
+    if (p.ble) { try { p.ble.gatt.disconnect(); } catch {} return; }
     try { if (reader) await reader.cancel(); } catch {}
     try { if (writer) writer.releaseLock(); } catch {}
     writer = null;
@@ -151,14 +189,23 @@
 
   // ── connect / reconnect ───────────────────────────────────────────────────
   function setSt(st, msg) { S.st = st; if (msg != null) S.msg = msg; paint(); }
-  async function connect(pick) {
+  let LINK = "usb"; try { LINK = localStorage.getItem("tg-link") === "ble" ? "ble" : "usb"; } catch {}
+  async function connect(pick, kind) {
     clearTimeout(retryT); wantOpen = true;
     if (port) return;
+    if (kind) { LINK = kind; try { localStorage.setItem("tg-link", kind); } catch {} }
     setSt("connecting", "Connecting…");
     try {
       if (SIM) await openSim();
-      else {
-        if (!("serial" in navigator)) return setSt("off", "");
+      else if (LINK === "ble") {
+        if (!HAS_BLE) return setSt("off", "");
+        let d = bleDev;
+        if (!d && navigator.bluetooth.getDevices) { try { d = (await navigator.bluetooth.getDevices()).find(x => /^UltraRig/i.test(x.name || "")) || null; } catch {} }
+        if (!d && pick) d = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: "UltraRig" }], optionalServices: [NUS] });
+        if (!d) return setSt("off", "Turn the Tank-G on, then press Connect by Bluetooth.");
+        await openBle(d);
+      } else {
+        if (!HAS_USB) return setSt("off", "");
         let p = (await navigator.serial.getPorts()).find(x => (x.getInfo().usbVendorId || 0) === USB_VID) || null;
         if (!p && pick) p = await navigator.serial.requestPort({ filters: [{ usbVendorId: USB_VID }] });
         if (!p) return setSt("off", "Plug the pedal into this computer, then press Connect.");
@@ -167,8 +214,9 @@
     } catch (e) {
       port = null;
       const m = String(e && e.message || e);
-      if (/No port selected|NotFoundError/i.test(m + (e && e.name))) return setSt("off", "No port chosen. Press Connect and pick “Dispositivo Serial USB”.");
+      if (/No port selected|NotFoundError|cancel/i.test(m + (e && e.name))) return setSt("off", LINK === "ble" ? "No pedal chosen. Press Connect by Bluetooth and pick “UltraRig”. Not in the list? Hold B+C on the pedal for 3 s." : "No port chosen. Press Connect by USB and pick “Dispositivo Serial USB”.");
       log("✕ ", "open: " + m);
+      if (LINK === "ble") { setSt("off", "Couldn't connect by Bluetooth: " + m); return retry(); }
       const busy = /access|denied|in use|Failed to open/i.test(m);
       setSt("off", busy ? "The port is busy: close the UltraRig Editor (and the UltraRig web page), then it reconnects by itself." : "Couldn't open the port: " + m);
       return retry();
@@ -177,7 +225,7 @@
     // the first command right after opening often gets no reply (seen on the real pedal): a throwaway PING first
     await send("PING", { quiet: true });
     const r = await send("PING");
-    if (!r.ok) { log("✕ ", "no answer to PING"); await closePort(); setSt("off", "The port opened but the Tank-G didn't answer. Is it the right port?"); return retry(); }
+    if (!r.ok) { log("✕ ", "no answer to PING"); await closePort(); setSt("off", LINK === "ble" ? "Connected, but the Tank-G didn't answer by Bluetooth." : "The port opened but the Tank-G didn't answer. Is it the right port?"); return retry(); }
     S.fw = (r.reply || "").replace(/^PONG\s*/, "");
     setSt("on", "");
     toast("Tank-G connected");
@@ -198,8 +246,8 @@
     wantOpen = false; clearTimeout(retryT);
     await closePort(); setSt("off", "Disconnected. Press Connect to talk to the Tank-G again.");
   }
-  if ("serial" in navigator) {
-    navigator.serial.addEventListener("connect", () => { if (wantOpen && !port) { retryN = 0; connect(false); } });
+  if (HAS_USB) {
+    navigator.serial.addEventListener("connect", () => { if (wantOpen && !port && LINK === "usb") { retryN = 0; connect(false); } });
     navigator.serial.addEventListener("disconnect", e => { if (port && e.target === port) lost("The Tank-G was unplugged"); });
   }
 
@@ -318,10 +366,10 @@
     $("#tg-gate").hidden = on; $("#tg-body").hidden = !on;
     $("#tg-tools").hidden = !on;
     for (const d of $$(".dev-dot.tg")) d.dataset.st = S.st;
-    const noSerial = !SIM && !("serial" in navigator);
-    $("#tg-noserial").hidden = !noSerial; $("#tg-connect").hidden = noSerial;
-    $("#tg-gate-st").textContent = S.msg || "Plug the pedal into this computer, then press Connect.";
-    $("#tg-connect").disabled = S.st === "connecting";
+    $("#tg-way-usb").hidden = !HAS_USB && !SIM; $("#tg-way-ble").hidden = !HAS_BLE && !SIM;
+    $("#tg-noserial").hidden = SIM || HAS_USB || HAS_BLE;
+    $("#tg-gate-st").textContent = S.msg || "Choose USB or Bluetooth.";
+    $("#tg-connect").disabled = $("#tg-connect-ble").disabled = S.st === "connecting";
     if (!on) return;
     const shown = S.want != null ? S.want : S.preset;
     $("#tg-p").textContent = shown == null || shown < 0 ? "—" : P.presetLabel(shown);
@@ -375,7 +423,8 @@
   function wire() {
     $("#v-tankg").addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b || b.disabled) return;
-      if (b.id === "tg-connect") return connect(true);
+      if (b.id === "tg-connect") return connect(true, "usb");
+      if (b.id === "tg-connect-ble") return connect(true, "ble");
       if (b.id === "tg-wake") return setWake(!wake);
       if (b.dataset.scene != null) return scene(+b.dataset.scene);
       if (b.dataset.fx != null) return block(+b.dataset.fx);
@@ -411,5 +460,6 @@
   window.TankG = { S, LOG, send, connect, disconnect, get queue() { return queue; } };   // debug hook
   // reconnect by itself: a port the user already chose (or the sim) opens without asking again
   if (SIM) connect(false);
-  else if ("serial" in navigator) navigator.serial.getPorts().then(ps => { if (ps.some(p => (p.getInfo().usbVendorId || 0) === USB_VID)) connect(false); });
+  else if (LINK === "ble" && HAS_BLE && navigator.bluetooth.getDevices) navigator.bluetooth.getDevices().then(ds => { if (ds.some(d => /^UltraRig/i.test(d.name || ""))) connect(false); }).catch(() => {});
+  else if (LINK === "usb" && HAS_USB) navigator.serial.getPorts().then(ps => { if (ps.some(p => (p.getInfo().usbVendorId || 0) === USB_VID)) connect(false); });
 })();
