@@ -49,7 +49,8 @@ body[data-view="tankg"] .midi-alarm, body[data-view="tankg"] .pe-note { display:
 .tg-arrow:active, .tg-scene:active, .tg-big:active, .tg-fsw-btns button:active, .tg-cell:active { transform: scale(.95); }
 .tg-pname { display: grid; justify-items: center; gap: 2px; padding: 4px 0; border-radius: 18px; }
 .tg-pname b { font-size: 44px; line-height: 1; color: var(--accent); letter-spacing: .02em; }
-.tg-pname small { color: var(--muted); font-size: 12px; font-weight: 600; min-height: 1.2em; }
+.tg-pname small { color: var(--muted); font-size: 14px; font-weight: 700; min-height: 1.2em; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tg-pname { min-width: 0; }
 
 .tg-scenes { flex: 1 1 auto; min-height: 150px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .tg-scene { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 26px; padding: 14px 8px;
@@ -103,7 +104,8 @@ body[data-view="tankg"] .midi-alarm, body[data-view="tankg"] .pe-note { display:
 .tg-grid-card { width: min(460px, 100%); max-height: min(640px, 100%); }
 .tg-grid { display: grid; grid-template-columns: 28px repeat(4, 1fr); gap: 8px; align-items: center; overflow: auto; padding: 2px; }
 .tg-bank { color: var(--faint); font-size: 12px; text-align: center; }
-.tg-cell { height: 50px; border-radius: 15px; font-size: 16px; font-weight: 600; background: var(--glass-2); box-shadow: var(--hl), var(--shadow-sm); }
+.tg-cell { height: 56px; min-width: 0; padding: 0 6px; display: grid; place-content: center; gap: 1px; border-radius: 15px; font-size: 16px; font-weight: 600; background: var(--glass-2); box-shadow: var(--hl), var(--shadow-sm); }
+.tg-cell small { font: 600 10px/1.15 Inter, system-ui, sans-serif; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .tg-cell[aria-current="true"] { background: var(--accent); color: #fff; }
 
 /* iPad portrait / small laptops */
@@ -124,3 +126,4 @@ body[data-view="tankg"] .midi-alarm, body[data-view="tankg"] .pe-note { display:
   .tg-gate { padding: 22px 20px; }
 }
 @media (prefers-reduced-motion: reduce) { #tg-tap.beat, .tg-conn[data-st="connecting"] .tg-dot { animation: none; } .tg-scene { transition: none; } }
+#tg-grid-x { margin-left: auto; }

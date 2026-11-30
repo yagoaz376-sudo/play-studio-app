@@ -89,6 +89,9 @@
   // ── state ────────────────────────────────────────────────────────────────
   const S = { st: "off", fw: "", preset: null, scenes: null, scene: -1, tuner: null, bpm: null, last: null, want: null, fx: null, fxBusy: new Set() };
   const LOG = [];
+  // preset names: the pedal only says a name when a preset loads (PLOAD), so the ones seen are remembered here
+  let NAMES = {}; try { NAMES = JSON.parse(localStorage.getItem("tg-names")) || {}; } catch {}
+  function keepName(n, reply) { const nm = P.ploadName(reply); if (nm == null || NAMES[n] === nm) return; NAMES[n] = nm; try { localStorage.setItem("tg-names", JSON.stringify(NAMES)); } catch {} }
   const t0 = performance.now();
   const stamp = () => { const d = new Date(); return d.toTimeString().slice(0, 8) + "." + String(d.getMilliseconds()).padStart(3, "0"); };
   function log(kind, text) {
@@ -240,7 +243,7 @@
     const r = await send(`PLOAD ${n}`, { group: "nav" });
     if (r.superseded) return "superseded";
     S.want = null;
-    if (r.ok) { S.preset = n; await refresh(false); return true; }
+    if (r.ok) { S.preset = n; keepName(n, r.reply); await refresh(false); return true; }
     paint();
     if (!r.pair) toast(`Preset ${P.presetLabel(n)}: ${r.err}`, "warn");
     return false;
@@ -253,7 +256,7 @@
       S.want = n; paint();
       const r = await send(`PLOAD ${n}`, { group: "nav" });
       if (r.superseded) return;
-      if (r.ok) { S.want = null; S.preset = n; return refresh(false); }
+      if (r.ok) { S.want = null; S.preset = n; keepName(n, r.reply); return refresh(false); }
       if (r.pair || !/^ERR PLOAD/i.test(r.err || "")) { S.want = null; paint(); return r.pair ? null : toast(`Preset ${P.presetLabel(n)}: ${r.err}`, "warn"); }
     }
     S.want = null; paint();
@@ -309,7 +312,9 @@
     if (!on) return;
     const shown = S.want != null ? S.want : S.preset;
     $("#tg-p").textContent = shown == null ? "—" : shown < 0 ? "—" : P.presetLabel(shown);
-    $("#tg-p-sub").textContent = S.want != null ? "loading…" : shown === -1 ? "no preset loaded" : shown == null ? "" : `bank ${Math.floor(shown / 4) + 1}`;
+    const nm = shown != null && shown >= 0 ? NAMES[shown] : null;
+    $("#tg-p-sub").textContent = S.want != null ? "loading…" : shown === -1 ? "no preset loaded" : shown == null ? "" : nm || `bank ${Math.floor(shown / 4) + 1}`;
+    $("#tg-p-sub").setAttribute("translate", nm && S.want == null ? "no" : "yes");
     for (const b of $$(".tg-scene")) {
       const k = +b.dataset.scene, saved = S.scenes ? S.scenes[k] : null;
       b.setAttribute("aria-pressed", String(k === S.scene)); b.classList.toggle("empty", saved === false);
@@ -345,7 +350,7 @@
     const cur = S.want != null ? S.want : S.preset, rows = [];
     for (let bank = 0; bank < P.BANKS; bank++) {
       rows.push(`<span class="tg-bank mono">${bank + 1}</span>` + [0, 1, 2, 3].map(i => { const n = bank * 4 + i;
-        return `<button type="button" class="tg-cell mono" data-tgp="${n}"${n === cur ? ' aria-current="true"' : ""}>${P.presetLabel(n)}</button>`; }).join(""));
+        return `<button type="button" class="tg-cell mono" data-tgp="${n}"${n === cur ? ' aria-current="true"' : ""}><b>${P.presetLabel(n)}</b>${NAMES[n] ? `<small>${esc(NAMES[n])}</small>` : ""}</button>`; }).join(""));
     }
     $("#tg-grid-b").innerHTML = rows.join("");
   }

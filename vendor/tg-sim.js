@@ -33,7 +33,7 @@
         case "PLOAD": {
           const n = +a; if (!(n >= 0 && n <= 31)) return "ERR PLOAD bad slot";
           if (st.empty.has(n)) return "ERR PLOAD empty";
-          st.preset = n; st.scene = 0; return `PLOAD ok ${n}`;
+          st.preset = n; st.scene = 2; return `PLOAD ok ${n} '${["Mayer Clean", "Crunch", "Lead", "Ambient"][n % 4]} ${Math.floor(n / 4) + 1}' missing=0 capture=0 ir=0 ms=2`;
         }
         case "LVL": return `LVL in=-720 out=-734 ci=0 co=0 fx=26781/54527 m=2 s=${st.scene} c=64 p=${st.preset} tu=${st.tuner} bat=96,4155,1`;
         case "TUNER":

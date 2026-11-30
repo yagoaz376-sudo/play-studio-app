@@ -56,6 +56,9 @@
     return { on: m[1] === "1", mute: o.mute != null ? +o.mute : 1, ref: o.ref != null ? +o.ref : 440 };
   }
 
+  // "PLOAD ok 0 'Mayer Clean' missing=0 capture=0 ir=0 ms=2" (real pedal) -> "Mayer Clean"
+  const ploadName = line => { const m = /^PLOAD ok\s+\d+\s+'([^']*)'/.exec(line || ""); return m ? m[1] : null; };
+
   // Tap tempo: average of the last 2-4 intervals; a gap over 2.5 s starts over. Returns BPM (rounded to 0.1) or null.
   class Tapper {
     constructor() { this.t = []; }
@@ -150,6 +153,6 @@
     }
   }
 
-  const api = { BANKS, SLOTS, MAX_LINE, presetLabel, parsePreset, LineBuffer, kv, parseSnaps, parseLvl, parseTuner, parseFxs, Tapper, bpmCommand, expectFor, matches, CmdQueue };
+  const api = { BANKS, SLOTS, MAX_LINE, presetLabel, parsePreset, LineBuffer, kv, parseSnaps, parseLvl, parseTuner, parseFxs, ploadName, Tapper, bpmCommand, expectFor, matches, CmdQueue };
   if (typeof module === "object" && module.exports) module.exports = api; else root.TGProto = api;
 })(typeof window !== "undefined" ? window : globalThis);
