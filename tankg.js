@@ -2,22 +2,26 @@
 // It adds its own rail button, view and sheet, and talks to the Tank-G on its own link (USB serial now, Bluetooth
 // later), separate from the Play pedal's MIDI link: both pedals run at the same time. Settings live under "tg-".
 // The protocol (queue, line buffer, parsers) is in vendor/tg-proto.js; ?tgsim swaps the USB port for vendor/tg-sim.js.
+// Layout rule (the user's): every control fits on one screen, no scrolling, on phone, iPad and computer.
 (function () {
   "use strict";
   const P = window.TGProto, SIM = new URLSearchParams(location.search).has("tgsim");
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const T = s => (window.PSI18N ? window.PSI18N.t(s) : s);
   const LOGMAX = 200, POLL_MS = 1200, USB_VID = 0x3654;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   // ── DOM: rail button, view, preset sheet ─────────────────────────────────
   const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8" cy="14.5" r="1.6"/><circle cx="16" cy="14.5" r="1.6"/><path d="M7 9h10"/></svg>';
+  const SCENE_C = ["--c-harmony", "--c-double", "--c-delay", "--c-reverb"];
   const VIEW = `
   <section class="view" id="v-tankg" hidden>
     <header class="tg-top">
-      <h1 translate="no">Tank-G</h1>
-      <button type="button" class="tg-conn" id="tg-conn" data-st="off" title="Tank-G connection"><span class="tg-dot" aria-hidden="true"></span><span id="tg-conn-t">Not connected</span></button>
+      <button type="button" class="tg-conn" id="tg-conn" data-st="off" title="Tank-G connection"><span class="tg-dot" aria-hidden="true"></span><b translate="no">Tank-G</b><span id="tg-conn-t">Not connected</span></button>
       <span class="tg-sp"></span>
-      <button type="button" class="tg-chip" id="tg-wake" aria-pressed="false" title="Keeps the screen from turning off while you play"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg><span>Screen on</span></button>
+      <button type="button" class="tg-chip" id="tg-tap" title="Tap the beat: sets the Tank-G's tempo"><b class="mono" id="tg-bpm">—</b><span id="tg-bpm-s">BPM</span></button>
+      <button type="button" class="tg-chip" id="tg-tuner" aria-pressed="false" title="Turns the Tank-G's tuner on or off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"/><circle cx="12" cy="17" r="3"/><path d="M5.5 7.5l2 2M18.5 7.5l-2 2"/></svg><span>Tuner</span></button>
+      <button type="button" class="tg-chip tg-icon" id="tg-wake" aria-pressed="false" title="Keeps the screen from turning off while you play" aria-label="Keep the screen on"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg></button>
     </header>
 
     <div class="tg-gate glass" id="tg-gate">
@@ -25,47 +29,24 @@
       <h2>Connect the Tank-G by USB</h2>
       <p class="tg-gate-st" id="tg-gate-st">Plug the pedal into this computer, then press Connect.</p>
       <ul>
-        <li>Use a <b>data</b> USB cable straight into the computer (no hub).</li>
-        <li><b>Close the UltraRig Editor</b> and the UltraRig web page: only one program can talk to the pedal at a time.</li>
-        <li>In the list, pick <b>“Dispositivo Serial USB”</b> (or “UltraRig”).</li>
+        <li>Use a data USB cable straight into the computer (no hub).</li>
+        <li>Close the UltraRig Editor and the UltraRig web page: only one program can talk to the pedal at a time.</li>
+        <li>In the list, pick “Dispositivo Serial USB” (or “UltraRig”).</li>
       </ul>
       <div class="tg-gate-btns"><button type="button" class="btn primary" id="tg-connect">Connect</button><a class="btn" id="tg-try-sim" href="?tgsim">Try with a simulated Tank-G</a></div>
-      <p class="tg-gate-no" id="tg-noserial" hidden>This browser can't open USB ports. Use <b>Chrome or Edge on a computer</b>. iPhone and iPad can't use USB from a web page.</p>
+      <p class="tg-gate-no" id="tg-noserial" hidden>This browser can't open USB ports. Use Chrome or Edge on a computer. iPhone and iPad can't use USB from a web page.</p>
     </div>
 
     <div class="tg-body" id="tg-body" hidden>
       <div class="tg-preset glass">
         <button type="button" class="tg-arrow" data-pstep="-1" aria-label="Previous Tank-G preset"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <button type="button" class="tg-pname" id="tg-open-grid" title="Choose a Tank-G preset"><span class="cap-lbl">Preset</span><b class="mono" id="tg-p" translate="no">—</b><small id="tg-p-sub"></small></button>
+        <button type="button" class="tg-pname" id="tg-open-grid" title="Choose a Tank-G preset"><b class="mono" id="tg-p" translate="no">—</b><span id="tg-p-sub"></span><svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         <button type="button" class="tg-arrow" data-pstep="1" aria-label="Next Tank-G preset"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
+      <div class="tg-blocks" id="tg-blocks" aria-label="Effect blocks"></div>
       <div class="tg-scenes" aria-label="Scenes">
-        ${[0, 1, 2, 3].map(k => `<button type="button" class="tg-scene" data-scene="${k}" style="--sc:var(${["--c-harmony", "--c-double", "--c-delay", "--c-reverb"][k]})"><span class="n mono">${k + 1}</span><span class="l">Scene ${k + 1}</span><small></small></button>`).join("")}
+        ${[0, 1, 2, 3].map(k => `<button type="button" class="tg-scene" data-scene="${k}" style="--sc:var(${SCENE_C[k]})"><span class="n mono">${k + 1}</span><span class="l">Scene ${k + 1}</span></button>`).join("")}
       </div>
-      <div class="tg-blocks glass" aria-label="Effect blocks">
-        <span class="cap-lbl">Blocks</span>
-        <div class="tg-chips" id="tg-chips" translate="no"></div>
-      </div>
-      <div class="tg-row">
-        <button type="button" class="tg-big" id="tg-tap" title="Tap the beat: sets the Tank-G's tempo"><span class="cap-lbl">Tap tempo</span><b class="mono" id="tg-bpm">—</b><small id="tg-bpm-s">BPM</small></button>
-        <button type="button" class="tg-big" id="tg-tuner" aria-pressed="false" title="Turns the Tank-G's tuner on or off"><span class="cap-lbl">Tuner</span><b id="tg-tuner-t">Off</b><small id="tg-tuner-s"></small></button>
-        <div class="tg-fsw glass">
-          <span class="cap-lbl">Footswitches</span>
-          <div class="tg-fsw-btns">${"abcd".split("").map(f => `<button type="button" data-fs="${f}" translate="no" aria-label="Footswitch ${f.toUpperCase()}">${f.toUpperCase()}</button>`).join("")}</div>
-          <small>tap = press · hold = hold</small>
-        </div>
-      </div>
-      <div class="tg-status glass">
-        <div><span class="cap-lbl">Last command</span><div class="mono" id="tg-last" translate="no">—</div></div>
-        <div><span class="cap-lbl">Reply</span><div class="mono" id="tg-reply" translate="no">—</div></div>
-        <div class="tg-ms"><span class="cap-lbl">Time</span><div class="mono" id="tg-ms">—</div></div>
-        <button type="button" class="btn" id="tg-log-open" aria-expanded="false">Log</button>
-      </div>
-      <div class="tg-logbox glass" id="tg-logbox" hidden>
-        <div class="tg-logbar"><span class="cap-lbl" id="tg-log-n"></span><span class="tg-sp"></span><button type="button" class="btn" id="tg-log-copy">Copy</button><button type="button" class="btn" id="tg-log-clear">Clear</button><button type="button" class="btn" id="tg-disc">Disconnect</button></div>
-        <div class="tg-log mono" id="tg-log" translate="no"></div>
-      </div>
-      <p class="tg-foot">While this tab is connected, the UltraRig Editor and the UltraRig app can't connect to the Tank-G (one connection at a time).</p>
     </div>
   </section>`;
   const SHEET = `
@@ -87,17 +68,14 @@
   }
 
   // ── state ────────────────────────────────────────────────────────────────
-  const S = { st: "off", fw: "", preset: null, scenes: null, scene: -1, tuner: null, bpm: null, last: null, want: null, fx: null, fxBusy: new Set() };
-  const LOG = [];
+  const S = { st: "off", fw: "", msg: "", preset: null, scenes: null, scene: -1, tuner: null, bpm: null, want: null, fx: null, fxBusy: new Set() };
+  const LOG = [];                                           // kept in memory only: window.TankG.LOG
   // preset names: the pedal only says a name when a preset loads (PLOAD), so the ones seen are remembered here
-  let NAMES = {}; try { NAMES = JSON.parse(localStorage.getItem("tg-names")) || {}; } catch {}
-  function keepName(n, reply) { const nm = P.ploadName(reply); if (nm == null || NAMES[n] === nm) return; NAMES[n] = nm; try { localStorage.setItem("tg-names", JSON.stringify(NAMES)); } catch {} }
-  const t0 = performance.now();
+  const NAMES_KEY = SIM ? "tg-sim-names" : "tg-names";
+  let NAMES = {}; try { NAMES = JSON.parse(localStorage.getItem(NAMES_KEY)) || {}; } catch {}
+  function keepName(n, reply) { const nm = P.ploadName(reply); if (nm == null || NAMES[n] === nm) return; NAMES[n] = nm; try { localStorage.setItem(NAMES_KEY, JSON.stringify(NAMES)); } catch {} }
   const stamp = () => { const d = new Date(); return d.toTimeString().slice(0, 8) + "." + String(d.getMilliseconds()).padStart(3, "0"); };
-  function log(kind, text) {
-    LOG.push(`${stamp()} ${kind} ${text}`); if (LOG.length > LOGMAX) LOG.splice(0, LOG.length - LOGMAX);
-    if (!$("#tg-logbox").hidden) paintLog();
-  }
+  function log(kind, text) { LOG.push(`${stamp()} ${kind} ${text}`); if (LOG.length > LOGMAX) LOG.splice(0, LOG.length - LOGMAX); }
   function toast(text, kind = "", ms = 2600) {
     const box = $("#toasts"); if (!box) return;
     const t = document.createElement("div"); t.className = "toast glass " + kind; t.textContent = text;
@@ -116,7 +94,6 @@
       onDone: r => {
         if (r.quiet && r.ok) return;
         log(r.ok ? "← " : "✕ ", `${r.line} → ${r.reply || r.err} (${r.ms} ms)`);
-        if (!r.quiet && !r.superseded) { S.last = r; paintLast(); }
         if (r.pair) pairWarn();
       },
     });
@@ -149,7 +126,7 @@
     if (queue) queue.abort("disconnected"); queue = null;
     if (!p || p.sim) return;
     try { if (reader) await reader.cancel(); } catch {}
-    try { if (writer) { writer.releaseLock(); } } catch {}
+    try { if (writer) writer.releaseLock(); } catch {}
     writer = null;
     try { await p.close(); } catch {}
   }
@@ -227,7 +204,7 @@
     }, POLL_MS);
   }
 
-  // ── actions (only on a tap: nothing is ever written by itself) ───────────
+  // ── actions (only on a tap: nothing is ever written by itself; nothing is saved on the pedal) ───
   const need = () => { if (S.st === "on") return true; toast("Tank-G not connected", "warn"); return false; };
   async function scene(k) {
     if (!need()) return;
@@ -250,7 +227,7 @@
   }
   async function stepPreset(d) {
     if (!need()) return;
-    let base = S.want != null ? S.want : S.preset != null && S.preset >= 0 ? S.preset : d > 0 ? -1 : 0;
+    const base = S.want != null ? S.want : S.preset != null && S.preset >= 0 ? S.preset : d > 0 ? -1 : 0;
     for (let i = 1; i <= P.SLOTS; i++) {                    // skips empty slots (the pedal answers ERR)
       const n = ((base + d * i) % P.SLOTS + P.SLOTS) % P.SLOTS;
       S.want = n; paint();
@@ -289,21 +266,31 @@
     if (!r.ok && !r.pair) toast(`${b.name}: ${r.err}`, "warn");
     await readFx(); paint();
   }
-  async function footswitch(f, hold) {
-    if (!need()) return;
-    const r = await send(`FSDO ${f}${hold ? " hold" : ""}`);
-    if (!r.ok && !r.pair) toast(`Footswitch ${f.toUpperCase()}: ${r.err}`, "warn");
-    await refresh(false);
-  }
   function pairWarn() { toast("The Tank-G wants pairing: hold B+C for 3 s on the pedal, then connect again.", "warn", 6000); }
 
   // ── painting ──────────────────────────────────────────────────────────────
+  function blockTile(b) {
+    return `<button type="button" class="tg-fx" data-fx="${b.id}" aria-pressed="${b.on}"${S.fxBusy.has(b.id) ? ' data-busy="1"' : ""}>`
+      + `<i aria-hidden="true"></i><b translate="no">${esc(b.name)}</b><small>${b.on ? "On" : "Off"}</small></button>`;
+  }
+  function blockGroup(list, title) {
+    return list.length ? `<div class="tg-bgroup"><span class="cap-lbl">${title}</span><div class="tg-btiles" style="--n:${list.length}">${list.map(blockTile).join("")}</div></div>` : "";
+  }
+  function paintBlocks() {
+    const fx = S.fx, box = $("#tg-blocks");
+    const sig = fx ? JSON.stringify(fx.blocks) + [...S.fxBusy] : "";
+    if (box.dataset.sig === sig) return;
+    box.dataset.sig = sig;
+    if (!fx) { box.innerHTML = '<p class="tg-none">…</p>'; return; }
+    if (!fx.blocks.length) { box.innerHTML = '<p class="tg-none">No blocks on this preset</p>'; return; }
+    box.innerHTML = blockGroup(fx.blocks.filter(b => b.slot[0] === "P"), "Before the amp") + blockGroup(fx.blocks.filter(b => b.slot[0] !== "P"), "After the amp");
+  }
   function paint() {
     const on = S.st === "on";
     $("#tg-gate").hidden = on; $("#tg-body").hidden = !on;
+    for (const id of ["#tg-tap", "#tg-tuner"]) $(id).hidden = !on;
     const c = $("#tg-conn"); c.dataset.st = S.st;
-    $("#tg-conn-t").textContent = on ? (SIM ? "Simulated · connected" : "USB · connected") : S.st === "connecting" ? "Connecting…" : "Not connected";
-    c.title = on && S.fw ? "Firmware: " + S.fw : "Tank-G connection";
+    $("#tg-conn-t").textContent = on ? (SIM ? "Simulated" : "USB") : S.st === "connecting" ? "Connecting…" : "Not connected";
     const rd = $(".tg-rail-dot"); if (rd) rd.dataset.st = S.st;
     const noSerial = !SIM && !("serial" in navigator);
     $("#tg-noserial").hidden = !noSerial; $("#tg-connect").hidden = noSerial;
@@ -311,40 +298,21 @@
     $("#tg-connect").disabled = S.st === "connecting";
     if (!on) return;
     const shown = S.want != null ? S.want : S.preset;
-    $("#tg-p").textContent = shown == null ? "—" : shown < 0 ? "—" : P.presetLabel(shown);
+    $("#tg-p").textContent = shown == null || shown < 0 ? "—" : P.presetLabel(shown);
     const nm = shown != null && shown >= 0 ? NAMES[shown] : null;
-    $("#tg-p-sub").textContent = S.want != null ? "loading…" : shown === -1 ? "no preset loaded" : shown == null ? "" : nm || `bank ${Math.floor(shown / 4) + 1}`;
-    $("#tg-p-sub").setAttribute("translate", nm && S.want == null ? "no" : "yes");
+    const sub = $("#tg-p-sub");
+    sub.textContent = S.want != null ? "loading…" : shown === -1 ? "no preset loaded" : nm || "";
+    sub.setAttribute("translate", nm && S.want == null ? "no" : "yes");
     for (const b of $$(".tg-scene")) {
       const k = +b.dataset.scene, saved = S.scenes ? S.scenes[k] : null;
       b.setAttribute("aria-pressed", String(k === S.scene)); b.classList.toggle("empty", saved === false);
-      b.querySelector("small").textContent = saved === false ? "empty" : k === S.scene ? "active" : "";
+      b.title = saved === false ? "Empty on this preset" : "";
     }
     $("#tg-bpm").textContent = S.bpm == null ? "—" : String(S.bpm);
     $("#tg-bpm-s").textContent = "BPM";
-    const tu = S.tuner; $("#tg-tuner").setAttribute("aria-pressed", String(!!(tu && tu.on)));
-    $("#tg-tuner-t").textContent = !tu ? "—" : tu.on ? "On" : "Off";
-    $("#tg-tuner-s").textContent = tu ? `${tu.ref} Hz${tu.mute ? " · mute" : ""}` : "";
-    const fx = S.fx, chips = $("#tg-chips");
-    const sig = fx ? JSON.stringify(fx.blocks) + [...S.fxBusy] : "";
-    if (chips.dataset.sig !== sig) {
-      chips.dataset.sig = sig;
-      chips.innerHTML = !fx ? '<span class="tg-chips-none">…</span>' : !fx.blocks.length ? '<span class="tg-chips-none">No blocks on this preset</span>'
-        : fx.blocks.map((b, i) => (i && b.slot[0] !== fx.blocks[i - 1].slot[0] ? '<span class="tg-amp" title="Amp">AMP</span>' : "")
-          + `<button type="button" class="tg-fx" data-fx="${b.id}" aria-pressed="${b.on}"${S.fxBusy.has(b.id) ? ' data-busy="1"' : ""} title="${b.on ? "On" : "Off"} · ${b.slot}"><i></i>${esc(b.name)}</button>`).join("");
-    }
+    $("#tg-tuner").setAttribute("aria-pressed", String(!!(S.tuner && S.tuner.on)));
+    paintBlocks();
     if (!$("#tg-grid").hidden) paintGrid();
-  }
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  function paintLast() {
-    const r = S.last; if (!r) return;
-    $("#tg-last").textContent = r.line; $("#tg-reply").textContent = r.reply || r.err || "—";
-    $("#tg-reply").classList.toggle("err", !r.ok); $("#tg-ms").textContent = r.ms + " ms";
-  }
-  function paintLog() {
-    const el = $("#tg-log"), atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 8;
-    el.textContent = LOG.join("\n"); if (atEnd) el.scrollTop = el.scrollHeight;
-    $("#tg-log-n").textContent = `${LOG.length} lines`;
   }
   function paintGrid() {
     const cur = S.want != null ? S.want : S.preset, rows = [];
@@ -369,32 +337,19 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden && !wake) { let w = "0"; try { w = localStorage.getItem("tg-wake"); } catch {} if (w === "1") setWake(true); } });
 
   function wire() {
-    const v = $("#v-tankg");
-    v.addEventListener("click", e => {
+    $("#v-tankg").addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b || b.disabled) return;
-      if (b.__held) { b.__held = false; return; }
       if (b.id === "tg-connect") return connect(true);
-      if (b.id === "tg-conn") return S.st === "on" ? toggleLog(true) : connect(true);
+      if (b.id === "tg-conn") return S.st === "on" ? toast(S.fw ? "Firmware: " + S.fw : "Tank-G connected") : connect(true);
       if (b.id === "tg-wake") return setWake(!wake);
       if (b.dataset.scene != null) return scene(+b.dataset.scene);
       if (b.dataset.fx != null) return block(+b.dataset.fx);
       if (b.dataset.pstep) return stepPreset(+b.dataset.pstep);
       if (b.id === "tg-open-grid") { paintGrid(); $("#tg-grid").hidden = false; return; }
       if (b.id === "tg-tuner") return tuner();
-      if (b.dataset.fs) return footswitch(b.dataset.fs, false);
-      if (b.id === "tg-log-open") return toggleLog();
-      if (b.id === "tg-log-copy") return copyLog();
-      if (b.id === "tg-log-clear") { LOG.length = 0; return paintLog(); }
-      if (b.id === "tg-disc") return disconnect();
     });
     // TAP on pointerdown: a click waits for the finger to lift, which drags the beat late
     $("#tg-tap").addEventListener("pointerdown", e => { e.preventDefault(); tap(); });
-    // footswitch hold: 600 ms down = "FSDO x hold"
-    for (const b of $$("[data-fs]")) {
-      let ht = 0;
-      b.addEventListener("pointerdown", () => { b.__held = false; ht = setTimeout(() => { b.__held = true; footswitch(b.dataset.fs, true); }, 600); });
-      for (const ev of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(ev, () => clearTimeout(ht));
-    }
     $("#tg-grid").addEventListener("click", e => {
       if (e.target.id === "tg-grid" || e.target.closest("#tg-grid-x")) { $("#tg-grid").hidden = true; return; }
       const c = e.target.closest("[data-tgp]"); if (!c) return;
@@ -402,21 +357,12 @@
     });
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") $("#tg-grid").hidden = true;
-      // on this tab, ← → step the Tank-G preset (app.js leaves a key that is already handled alone)
+      // on this tab, ← → step the Tank-G preset (app.js leaves a key that is already handled alone), 1-4 = scenes
       if (document.body.dataset.view !== "tankg" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-      if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && $("#tg-grid").hidden) { e.preventDefault(); stepPreset(e.key === "ArrowRight" ? 1 : -1); }
-      else if (/^[1-4]$/.test(e.key) && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); scene(+e.key - 1); }
+      if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && $("#tg-grid").hidden) { e.preventDefault(); stepPreset(e.key === "ArrowRight" ? 1 : -1); }
+      else if (/^[1-4]$/.test(e.key)) { e.preventDefault(); scene(+e.key - 1); }
     });
-  }
-  function toggleLog(open) {
-    const box = $("#tg-logbox"), show = open != null ? open : box.hidden;
-    box.hidden = !show; $("#tg-log-open").setAttribute("aria-expanded", String(show));
-    if (show) { paintLog(); box.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
-  }
-  async function copyLog() {
-    const text = LOG.join("\n");
-    try { await navigator.clipboard.writeText(text); toast("Log copied"); }
-    catch { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); toast("Log copied"); }
   }
 
   if (!mount()) return;

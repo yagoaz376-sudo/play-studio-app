@@ -164,6 +164,7 @@
     "FLAT": "PLANO", "VOICE/GUITAR (DI)": "VOZ/GUITARRA (DI)",
     // Tank-G tab (pessoal.html only)
     "Tank-G connection": "Conexão do Tank-G", "Keeps the screen from turning off while you play": "Não deixa a tela apagar enquanto você toca", "Screen on": "Tela acesa",
+    "Keep the screen on": "Manter a tela acesa", "Before the amp": "Antes do amp", "After the amp": "Depois do amp", "Empty on this preset": "Vazia neste preset", "Simulated": "Simulado",
     "Connect the Tank-G by USB": "Conecte o Tank-G pela USB", "Plug the pedal into this computer, then press Connect.": "Ligue o pedal neste computador e aperte Conectar.",
     "Use a data USB cable straight into the computer (no hub).": "Use um cabo USB de dados, direto no computador (sem hub).",
     "Close the UltraRig Editor and the UltraRig web page: only one program can talk to the pedal at a time.": "Feche o UltraRig Editor e a página web do UltraRig: só um programa por vez fala com o pedal.",
