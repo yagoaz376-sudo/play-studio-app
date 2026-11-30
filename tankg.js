@@ -23,8 +23,7 @@
       <button type="button" class="tg-chip" id="tg-tap" title="Tap the beat: sets the Tank-G's tempo"><b class="mono" id="tg-bpm">—</b><span id="tg-bpm-s">BPM</span></button>
       <button type="button" class="tg-chip" id="tg-tuner" aria-pressed="false" title="Turns the Tank-G's tuner on or off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"/><circle cx="12" cy="17" r="3"/><path d="M5.5 7.5l2 2M18.5 7.5l-2 2"/></svg><span>Tuner</span></button>
       </div>
-      <button type="button" class="tg-chip tg-icon" id="tg-reload" title="Reload the page" aria-label="Reload the page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
-      <button type="button" class="tg-chip tg-icon" id="tg-wake" aria-pressed="false" title="Keeps the screen from turning off while you play" aria-label="Keep the screen on"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg></button>
+      <button type="button" class="tg-chip tg-icon" id="tg-gear" title="Settings" aria-label="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </header>
 
     <div class="tg-gate glass" id="tg-gate">
@@ -70,12 +69,50 @@
       <header><h2 id="tg-grid-t">Tank-G presets</h2><button class="icon-btn" id="tg-grid-x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
       <div class="tg-grid" id="tg-grid-b" translate="no"></div>
     </div>
+  </div>
+  <div class="picker" id="tg-set" hidden role="dialog" aria-modal="true" aria-labelledby="tg-set-t">
+    <div class="picker-card glass tg-set-card">
+      <header><h2 id="tg-set-t">Settings</h2><button class="icon-btn" id="tg-set-x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+      <section class="tg-set-sec">
+        <span class="cap-lbl">Language</span>
+        <div class="tg-seg3" translate="no"><button type="button" data-lang="pt" aria-pressed="false">Português</button><button type="button" data-lang="en" aria-pressed="false">English</button><button type="button" data-lang="es" aria-pressed="false">Español</button></div>
+      </section>
+      <section class="tg-set-sec">
+        <span class="cap-lbl">Theme</span>
+        <div class="tg-seg3"><button type="button" data-theme-set="auto" aria-pressed="false">Auto</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button><button type="button" data-theme-set="light" aria-pressed="false">Light</button></div>
+      </section>
+      <section class="tg-set-sec">
+        <button type="button" class="tg-switch" id="tg-wake" role="switch" aria-pressed="false"><span><b>Keep the screen on</b><small>So it doesn't go dark while you play</small></span><i aria-hidden="true"></i></button>
+      </section>
+      <section class="tg-set-sec">
+        <button type="button" class="btn tg-reload" id="tg-reload">Reload the page</button>
+      </section>
+      <section class="tg-set-sec" id="tg-set-conn" hidden>
+        <button type="button" class="btn tg-disc" id="tg-disc">Disconnect the Tank-G</button>
+      </section>
+    </div>
   </div>`;
   // Pedal switch (Play Studio ⇄ Tank-G) where the logo was. Both buttons carry data-view, so app.js's own setView()
   // does the switching; the Play button remembers the last Play page. body[data-dev] drives the CSS (tankg.css).
   const PLAY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 14v-4M8 18V6M12 15V9M16 20V4M20 14v-4"/></svg>';
+  // Stand-alone site (UltraRig Remote, repo yagoaz376-sudo/ultrarig-remote): no Play Studio around it, so no pedal switch; a brand + EN/PT
+  // toggle sit in its place. The page sets <body data-standalone> and holds just <main class="main">.
+  function mountStandalone(main) {
+    try { const th = localStorage.getItem("ps-theme"); if (th === "dark" || th === "light") document.documentElement.dataset.theme = th; } catch {}
+    document.body.dataset.view = "tankg"; document.body.dataset.dev = "tankg";
+    main.insertAdjacentHTML("beforeend", VIEW);
+    $("#v-tankg").hidden = false;
+    const top = $(".tg-topsw"); top.className = "tg-brand";
+    top.removeAttribute("role"); top.removeAttribute("aria-label");
+    top.innerHTML = `<span class="tg-brand-ic" aria-hidden="true">${ICON}</span><b translate="no">UltraRig Remote</b><i class="dev-dot tg" aria-hidden="true"></i>`;
+    $("#tg-gate").insertAdjacentHTML("beforeend", `<p class="tg-gate-legal">Free, independent project for the Tank-G with UltraRig alpha 13.1. Not made or endorsed by M-VAVE or by the UltraRig author. It only changes the pedal live: nothing is saved on it.</p>`);
+    document.body.insertAdjacentHTML("beforeend", SHEET);
+    if (SIM) $("#tg-try-sim").hidden = true;
+    return true;
+  }
   function mount() {
     const rail = $(".rail"), nav = $(".rail nav"), main = $(".main");
+    if (document.body.hasAttribute("data-standalone") && main) return mountStandalone(main);
     if (!rail || !nav || !main) return false;
     let last = "palco"; try { last = localStorage.getItem("tg-lastplay") || "palco"; } catch {}
     const sw = document.createElement("div"); sw.className = "dev-switch"; sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Pedal");
@@ -556,6 +593,21 @@
     paintWake();
   }
   const paintWake = () => $("#tg-wake").setAttribute("aria-pressed", String(!!wake));
+  // theme: auto (the device's), dark or light; same key as the rest of Play Studio
+  function setTheme(v) {
+    const r = document.documentElement;
+    if (v === "auto") delete r.dataset.theme; else r.dataset.theme = v;
+    try { v === "auto" ? localStorage.removeItem("ps-theme") : localStorage.setItem("ps-theme", v); } catch {}
+    paintSettings();
+  }
+  function paintSettings() {
+    const th = document.documentElement.dataset.theme || "auto";
+    for (const b of $$("[data-theme-set]")) b.setAttribute("aria-pressed", String(b.dataset.themeSet === th));
+    for (const b of $$("#tg-set [data-lang]")) b.setAttribute("aria-pressed", String(window.PSI18N && b.dataset.lang === window.PSI18N.lang));
+    $("#tg-set-conn").hidden = S.st !== "on";
+    paintWake();
+  }
+  function openSettings() { paintSettings(); $("#tg-set").hidden = false; }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && !wake) { let w = "0"; try { w = localStorage.getItem("tg-wake"); } catch {} if (w === "1") setWake(true); } });
 
   function wire() {
@@ -563,9 +615,8 @@
       const b = e.target.closest("button"); if (!b || b.disabled) return;
       if (b.id === "tg-connect") return connect(true, "usb");
       if (b.id === "tg-connect-ble") return connect(true, "ble");
-      if (b.id === "tg-wake") return setWake(!wake);
+      if (b.id === "tg-gear") return openSettings();
       if (b.id === "tg-pair") return pairAgain();
-      if (b.id === "tg-reload") { closePort().finally(() => location.reload()); return; }
       if (b.dataset.scene != null) return scene(+b.dataset.scene);
       if (b.dataset.fx != null) return block(+b.dataset.fx);
       if (b.dataset.pstep) return stepPreset(+b.dataset.pstep);
@@ -574,13 +625,21 @@
     });
     // TAP on pointerdown: a click waits for the finger to lift, which drags the beat late
     $("#tg-tap").addEventListener("pointerdown", e => { e.preventDefault(); tap(); });
+    $("#tg-set").addEventListener("click", e => {
+      if (e.target.id === "tg-set" || e.target.closest("#tg-set-x")) { $("#tg-set").hidden = true; return; }
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.id === "tg-wake") return setWake(!wake);
+      if (b.dataset.themeSet) return setTheme(b.dataset.themeSet);
+      if (b.id === "tg-disc") { $("#tg-set").hidden = true; return disconnect(); }
+      if (b.id === "tg-reload") { closePort().finally(() => location.reload()); return; }
+    });
     $("#tg-grid").addEventListener("click", e => {
       if (e.target.id === "tg-grid" || e.target.closest("#tg-grid-x")) { $("#tg-grid").hidden = true; return; }
       const c = e.target.closest("[data-tgp]"); if (!c) return;
       $("#tg-grid").hidden = true; loadPreset(+c.dataset.tgp);
     });
     document.addEventListener("keydown", e => {
-      if (e.key === "Escape") $("#tg-grid").hidden = true;
+      if (e.key === "Escape") { $("#tg-grid").hidden = true; $("#tg-set").hidden = true; }
       // on this tab, ← → step the Tank-G preset (app.js leaves a key that is already handled alone), 1-4 = scenes
       if (document.body.dataset.view !== "tankg" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
@@ -593,9 +652,11 @@
   wire(); paint();
   // the Tank-G mode has no language toggle: a device that never chose follows its own language (pt → PT)
   try { if (!localStorage.getItem("ps-lang") && /^pt/i.test(navigator.language || "") && window.PSI18N) window.PSI18N.set("pt"); } catch {}
+  // ?lang=pt / ?lang=en in the address picks the language (handy for shared links)
+  { const l = new URLSearchParams(location.search).get("lang"); if ((l === "pt" || l === "en") && window.PSI18N) window.PSI18N.set(l); }
   function placeTools() {
     const tools = $("#tg-tools");
-    if (PHONE.matches) $("#tg-body").insertBefore(tools, $(".tg-scenes")); else $(".tg-top").insertBefore(tools, $("#tg-wake"));
+    if (PHONE.matches) $("#tg-body").insertBefore(tools, $(".tg-scenes")); else $(".tg-top").insertBefore(tools, $("#tg-gear"));
   }
   placeTools();
   PHONE.addEventListener("change", () => { placeTools(); paint(); });

@@ -164,7 +164,9 @@
     "FLAT": "PLANO", "VOICE/GUITAR (DI)": "VOZ/GUITARRA (DI)",
     // Tank-G tab (pessoal.html only)
     "Tank-G connection": "Conexão do Tank-G", "Keeps the screen from turning off while you play": "Não deixa a tela apagar enquanto você toca", "Screen on": "Tela acesa",
-    "Keep the screen on": "Manter a tela acesa", "Reload the page": "Recarregar a página", "Stereo": "Estéreo", "Pairing needed.": "Falta parear.", "Pair": "Parear", "Pairing…": "Pareando…", "Connect by Bluetooth first": "Conecte por Bluetooth primeiro", "Paired: the Tank-G takes commands now": "Pareado: o Tank-G aceita comandos agora",
+    "Keep the screen on": "Manter a tela acesa", "Reload the page": "Recarregar a página", "Settings": "Ajustes", "Theme": "Tema", "Auto": "Auto", "Dark": "Escuro", "Light": "Claro",
+    "So it doesn't go dark while you play": "Pra ela não apagar enquanto você toca", "Disconnect the Tank-G": "Desconectar o Tank-G",
+    "Free, independent project for the Tank-G with UltraRig alpha 13.1. Not made or endorsed by M-VAVE or by the UltraRig author. It only changes the pedal live: nothing is saved on it.": "Projeto gratuito e independente para o Tank-G com UltraRig alpha 13.1. Não é feito nem apoiado pela M-VAVE nem pelo autor do UltraRig. Só muda o pedal ao vivo: nada é salvo nele.", "Stereo": "Estéreo", "Pairing needed.": "Falta parear.", "Pair": "Parear", "Pairing…": "Pareando…", "Connect by Bluetooth first": "Conecte por Bluetooth primeiro", "Paired: the Tank-G takes commands now": "Pareado: o Tank-G aceita comandos agora",
     "Accept “Pair” when this device asks. No request? Hold B+C on the pedal for 3 s (a “P” shows), then tap Pair.": "Aceite o “Emparelhar” quando o aparelho pedir. Não apareceu? Segure B+C no pedal por 3 s (aparece um “P”) e toque em Parear.", "Before the amp": "Antes do amp", "After the amp": "Depois do amp", "Empty on this preset": "Vazia neste preset", "Simulated": "Simulado",
     "Connect the Tank-G": "Conecte o Tank-G", "Choose USB or Bluetooth.": "Escolha USB ou Bluetooth.", "Connect by USB": "Conectar por USB", "Connect by Bluetooth": "Conectar por Bluetooth",
     "Computer or Android (Chrome), with a data cable. In the list, pick “Dispositivo Serial USB”.": "Computador ou Android (Chrome), com cabo de dados. Na lista, escolha “Dispositivo Serial USB”.",
@@ -203,7 +205,7 @@
     [/^Scene ([1-4])$/, "Cena $1"], [/^bank (\d)$/, "banco $1"], [/^(\d+) lines$/, "$1 linhas"], [/^Firmware: (.*)$/, "Firmware: $1"],
     [/^(\d+) Hz · mute$/, "$1 Hz · mudo"], [/^Footswitch ([A-D])$/, "Footswitch $1"], [/^(On|Off) · ([PQ]\d)$/, (m, o, s) => (o === "On" ? "Ligado" : "Desligado") + " · " + s],
     [/^Scene ([1-4]) is empty on this preset$/, "A cena $1 está vazia neste preset"], [/^Scene ([1-4]): (.*)$/, "Cena $1: $2"],
-    [/^Preset (S+): (.*)$/, "Preset $1: $2"], [/^Tuner: (.*)$/, "Afinador: $1"], [/^Couldn't open the port: (.*)$/, "Não deu pra abrir a porta: $1"], [/^Couldn't connect by Bluetooth: (.*)$/, "Não deu pra conectar por Bluetooth: $1"],
+    [/^Preset (\S+): (.*)$/, "Preset $1: $2"], [/^Tuner: (.*)$/, "Afinador: $1"], [/^Couldn't open the port: (.*)$/, "Não deu pra abrir a porta: $1"], [/^Couldn't connect by Bluetooth: (.*)$/, "Não deu pra conectar por Bluetooth: $1"],
     [/^(\d+) not mapped$/, "$1 sem mapa"],
     [/^(.+): tap = on\/off · hold = on only while held · drag sideways = its main control$/, "$1: toque = liga/desliga · segure = só enquanto segura · arraste pro lado = ajuste principal"],
     [/^(.+): always on · drag sideways = (.+)$/, "$1: sempre ligado · arraste pro lado = $2"],
@@ -246,16 +248,29 @@
     [/^(.+): "(.*)" isn't an option$/, '$1: "$2" não é uma opção'],
     [/^(.+): (.+) is outside (.+)…(.+)$/, "$1: $2 está fora de $3…$4"],
   ];
+  // Spanish: only the Tank-G screens (anything else stays in English)
+  const ES = {"Settings":"Ajustes", "Language":"Idioma", "Theme":"Tema", "Auto":"Auto", "Dark":"Oscuro", "Light":"Claro", "Close":"Cerrar", "Keep the screen on":"Mantener la pantalla encendida", "So it doesn't go dark while you play":"Para que no se apague mientras tocas", "Disconnect the Tank-G":"Desconectar el Tank-G", "Reload the page":"Recargar la página", "Before the amp":"Antes del amp", "After the amp":"Después del amp", "Stereo":"Estéreo", "Scenes":"Escenas", "Empty on this preset":"Vacía en este preset", "Simulated":"Simulado", "Tuner":"Afinador", "Tap the beat: sets the Tank-G's tempo":"Toca el ritmo: fija el tempo del Tank-G", "Turns the Tank-G's tuner on or off":"Enciende o apaga el afinador del Tank-G", "Effect blocks":"Bloques de efecto", "No blocks on this preset":"No hay bloques en este preset", "Previous Tank-G preset":"Preset anterior del Tank-G", "Next Tank-G preset":"Siguiente preset del Tank-G", "Choose a Tank-G preset":"Elegir un preset del Tank-G", "Tank-G presets":"Presets del Tank-G", "loading…":"cargando…", "no preset loaded":"ningún preset cargado", "Connecting…":"Conectando…", "Connect the Tank-G":"Conecta el Tank-G", "Choose USB or Bluetooth.":"Elige USB o Bluetooth.", "Connect by USB":"Conectar por USB", "Connect by Bluetooth":"Conectar por Bluetooth", "Computer or Android (Chrome), with a data cable. In the list, pick “Dispositivo Serial USB”.":"Computadora o Android (Chrome), con cable de datos. En la lista, elige “Dispositivo Serial USB” (o “USB Serial Device”).", "iPhone and iPad (in the Bluefy app), Android or computer. The pedal's Bluetooth light must be on: if it isn't, hold B+C for 3 s.":"iPhone y iPad (en la app Bluefy), Android o computadora. La luz de Bluetooth del pedal debe estar encendida: si no, mantén B+C 3 s.", "Close the UltraRig Editor and the UltraRig app first: the pedal talks to one program at a time.":"Cierra antes el UltraRig Editor y la app UltraRig: el pedal habla con un programa a la vez.", "This browser can't reach the Tank-G. On iPhone and iPad, open this page in the Bluefy app (free on the App Store). On a computer or Android, use Chrome.":"Este navegador no puede comunicarse con el Tank-G. En iPhone y iPad, abre esta página en la app Bluefy (gratis en la App Store). En computadora o Android, usa Chrome.", "Try with a simulated Tank-G":"Probar con un Tank-G simulado", "Free, independent project for the Tank-G with UltraRig alpha 13.1. Not made or endorsed by M-VAVE or by the UltraRig author. It only changes the pedal live: nothing is saved on it.":"Proyecto gratuito e independiente para el Tank-G con UltraRig alpha 13.1. No está hecho ni avalado por M-VAVE ni por el autor de UltraRig. Solo cambia el pedal en vivo: no se guarda nada en él.", "Turn the Tank-G on, then press Connect by Bluetooth.":"Enciende el Tank-G y pulsa Conectar por Bluetooth.", "No pedal chosen. Press Connect by Bluetooth and pick “UltraRig”. Not in the list? Hold B+C on the pedal for 3 s.":"No elegiste ningún pedal. Pulsa Conectar por Bluetooth y elige “UltraRig”. ¿No aparece? Mantén B+C en el pedal 3 s.", "No port chosen. Press Connect by USB and pick “Dispositivo Serial USB”.":"No elegiste ningún puerto. Pulsa Conectar por USB y elige el puerto serie USB.", "Connected, but the Tank-G didn't answer by Bluetooth.":"Conectado, pero el Tank-G no respondió por Bluetooth.", "The Tank-G's Bluetooth link dropped":"Se cayó la conexión Bluetooth con el Tank-G", "The Tank-G was unplugged or stopped answering":"El Tank-G se desconectó o dejó de responder", "The Tank-G was unplugged":"El Tank-G se desconectó", "The port is busy: close the UltraRig Editor (and the UltraRig web page), then it reconnects by itself.":"El puerto está ocupado: cierra el UltraRig Editor (y la página web de UltraRig) y se reconecta solo.", "The port opened but the Tank-G didn't answer. Is it the right port?":"El puerto se abrió, pero el Tank-G no respondió. ¿Es el puerto correcto?", "Disconnected. Press Connect to talk to the Tank-G again.":"Desconectado. Pulsa Conectar para hablar de nuevo con el Tank-G.", "Tank-G connected":"Tank-G conectado", "Tank-G not connected":"Tank-G no conectado", "The Tank-G didn't say its tuner state":"El Tank-G no informó el estado del afinador", "This browser can't keep the screen on":"Este navegador no puede mantener la pantalla encendida", "Pairing needed.":"Falta emparejar.", "Pair":"Emparejar", "Pairing…":"Emparejando…", "Connect by Bluetooth first":"Conecta por Bluetooth primero", "Paired: the Tank-G takes commands now":"Emparejado: el Tank-G ya acepta comandos", "Accept “Pair” when this device asks. No request? Hold B+C on the pedal for 3 s (a “P” shows), then tap Pair.":"Acepta “Emparejar” cuando el dispositivo lo pida. ¿No aparece? Mantén B+C en el pedal 3 s (aparece una “P”) y toca Emparejar."};
+  const RX_ES = [
+    [/^Scene ([1-4])$/, "Escena $1"],
+    [/^bank (\d)$/, "banco $1"],
+    [/^Scene ([1-4]) is empty on this preset$/, "La escena $1 está vacía en este preset"],
+    [/^Scene ([1-4]): (.*)$/, "Escena $1: $2"],
+    [/^Preset (\S+): (.*)$/, "Preset $1: $2"],
+    [/^Tuner: (.*)$/, "Afinador: $1"],
+    [/^Couldn't open the port: (.*)$/, "No se pudo abrir el puerto: $1"],
+    [/^Couldn't connect by Bluetooth: (.*)$/, "No se pudo conectar por Bluetooth: $1"],
+  ];
   const KEEP_ONLY = new Set(["Not connected", "Offline"]);   // inside translate="no" (preset names, MIDI log) only these status texts change
 
   let lang = "en";
-  try { const s = localStorage.getItem("ps-lang"); if (s === "pt" || s === "en") lang = s; } catch {}
+  try { const s = localStorage.getItem("ps-lang"); if (s === "pt" || s === "en" || s === "es") lang = s; } catch {}
 
   function tr(s) {
-    if (lang !== "pt" || !s) return s;
+    if (lang === "en" || !s) return s;
     const k = s.trim(); if (!k) return s;
-    let out = PT[k];
-    if (out == null) for (const [re, f] of RX) if (re.test(k)) { out = k.replace(re, f); break; }
+    const D = lang === "es" ? ES : PT, R = lang === "es" ? RX_ES : RX;
+    let out = D[k];
+    if (out == null) for (const [re, f] of R) if (re.test(k)) { out = k.replace(re, f); break; }
     return out == null ? s : s.replace(k, out);
   }
   const ORIG = new WeakMap(), LAST = new WeakMap(), AORIG = new WeakMap();
@@ -295,10 +310,10 @@
   });
   function paintToggle() {
     for (const b of document.querySelectorAll("[data-lang]")) b.setAttribute("aria-pressed", String(b.dataset.lang === lang));
-    document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
+    document.documentElement.lang = lang === "pt" ? "pt-BR" : lang === "es" ? "es" : "en";
   }
   function set(l) {
-    lang = l === "pt" ? "pt" : "en";
+    lang = l === "pt" || l === "es" ? l : "en";
     try { localStorage.setItem("ps-lang", lang); } catch {}
     walk(document.body); paintToggle();
   }

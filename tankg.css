@@ -271,4 +271,29 @@ body[data-view="tankg"] { background: radial-gradient(110vw 55vh at 50% -14%, co
   .tg-split .tg-fx { padding: 4px 22px; }
   #v-tankg .tg-arrow { width: 38px; height: 38px; } #v-tankg .tg-pname { height: 38px; }
 }
+/* stand-alone site (Tank-G Remote): brand in place of the pedal switch */
+.tg-brand { display: inline-flex; align-items: center; gap: 9px; height: 40px; padding: 0 14px 0 11px; border-radius: 999px; flex: none;
+  background: var(--tg-card); border: 1px solid var(--tg-line); box-shadow: var(--tg-hi); font-size: 15px; letter-spacing: -.01em; }
+.tg-brand-ic { display: grid; color: #ff8a3d; } .tg-brand-ic svg { width: 20px; height: 20px; }
+.tg-brand .dev-dot { position: static; width: 8px; height: 8px; box-shadow: none; }
+.tg-brand .dev-dot[data-st="on"] { box-shadow: 0 0 8px var(--on); }
+body[data-standalone] .tg-top .lang-seg { background: var(--tg-card); border: 1px solid var(--tg-line); }
+.tg-gate-legal { margin: 4px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--faint); }
+@media (max-width: 700px) { .tg-brand { flex: 1; height: 38px; font-size: 14px; min-width: 0; } .tg-brand b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+/* settings sheet (gear) */
+.tg-set-card { width: min(420px, 100%); gap: 18px; }
+#tg-set-x { margin-left: auto; }
+.tg-set-sec { display: grid; gap: 9px; }
+.tg-set-sec[hidden] { display: none; }
+.tg-seg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: color-mix(in srgb, var(--text) 7%, transparent); }
+.tg-seg3 button { height: 42px; border-radius: 11px; font-weight: 650; font-size: 14px; color: var(--muted); }
+.tg-seg3 button[aria-pressed="true"] { background: var(--accent); color: #fff; box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 35%, transparent); }
+.tg-switch { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--text) 6%, transparent); }
+.tg-switch span { flex: 1; display: grid; gap: 2px; } .tg-switch b { font-size: 15px; } .tg-switch small { font-size: 12.5px; color: var(--muted); }
+.tg-switch i { position: relative; width: 46px; height: 28px; border-radius: 999px; background: color-mix(in srgb, var(--text) 22%, transparent); transition: background-color .2s; flex: none; }
+.tg-switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .2s; }
+.tg-switch[aria-pressed="true"] i { background: var(--on); }
+.tg-switch[aria-pressed="true"] i::after { transform: translateX(18px); }
+.tg-disc, .tg-reload { width: 100%; height: 46px; } .tg-disc { color: var(--hit); }
+@media (prefers-reduced-motion: reduce) { .tg-switch i, .tg-switch i::after { transition: none; } }
 @media (prefers-reduced-motion: reduce) { #tg-tap.pulse, .tg-conn[data-st="connecting"] .tg-dot { animation: none; } .tg-scene, .tg-fx { transition: none; } }
