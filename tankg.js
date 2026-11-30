@@ -144,26 +144,34 @@
     readLoop(p);
     return true;
   }
+  // Steps are named so an error says where it stopped (iOS only gives a bare code, e.g. "2").
+  // Pairing comes before the notifications: a pedal that wants an encrypted link may refuse the notify switch otherwise.
   async function openBle(dev) {
     bleDev = dev;
     if (!dev.__tg) { dev.__tg = true; dev.addEventListener("gattserverdisconnected", () => { if (port && port.ble === dev) lost("The Tank-G's Bluetooth link dropped"); }); }
-    let server;
-    try { server = await withTimeout(dev.gatt.connect(), 15000, "Bluetooth connection"); }
-    catch (e) { if (!/133|GATT|timed out/i.test(String(e && e.message))) throw e; server = await withTimeout(dev.gatt.connect(), 15000, "Bluetooth connection"); }   // one retry
-    const svc = await server.getPrimaryService(NUS);
-    const rx = await svc.getCharacteristic(NUS_RX), tx = await svc.getCharacteristic(NUS_TX);
-    const dec = new TextDecoder();
-    newQueue({ write: async line => {
-      const bytes = enc.encode(line);
-      for (let i = 0; i < bytes.length; i += 20) { const part = bytes.slice(i, i + 20); await (rx.writeValueWithResponse ? rx.writeValueWithResponse(part) : rx.writeValue(part)); }
-    } });
-    if (!tx.__tg) { tx.__tg = true; tx.addEventListener("characteristicvaluechanged", e => feed(dec.decode(e.target.value, { stream: true }))); }
-    await tx.startNotifications();
-    port = { ble: dev };
-    // pairing: reading PAIR asks the phone to pair (no PIN); already paired = it just answers
-    try { pairChar = await svc.getCharacteristic(NUS_PAIR); await withTimeout(pairChar.readValue(), 30000, "Pairing"); }
-    catch (e) { log("✕ ", "pair read: " + (e && e.message || e)); }
-    return true;
+    let step = "connect";
+    try {
+      let server;
+      try { server = await withTimeout(dev.gatt.connect(), 15000, "Bluetooth connection"); }
+      catch (e) { log("✕ ", "connect: " + (e && e.message || e) + " (trying once more)"); try { dev.gatt.disconnect(); } catch {} server = await withTimeout(dev.gatt.connect(), 15000, "Bluetooth connection"); }
+      step = "service"; const svc = await server.getPrimaryService(NUS);
+      step = "characteristics"; const rx = await svc.getCharacteristic(NUS_RX), tx = await svc.getCharacteristic(NUS_TX);
+      step = "pairing";
+      try { pairChar = await svc.getCharacteristic(NUS_PAIR); await withTimeout(pairChar.readValue(), 30000, "Pairing"); }
+      catch (e) { log("✕ ", "pair read: " + (e && e.message || e)); }
+      const dec = new TextDecoder();
+      newQueue({ write: async line => {
+        const bytes = enc.encode(line);
+        for (let i = 0; i < bytes.length; i += 20) { const part = bytes.slice(i, i + 20); await (rx.writeValueWithResponse ? rx.writeValueWithResponse(part) : rx.writeValue(part)); }
+      } });
+      if (!tx.__tg) { tx.__tg = true; tx.addEventListener("characteristicvaluechanged", e => feed(dec.decode(e.target.value, { stream: true }))); }
+      step = "notifications"; await tx.startNotifications();
+      port = { ble: dev };
+      return true;
+    } catch (e) {
+      try { dev.gatt.disconnect(); } catch {}
+      const err = new Error(`${step}: ${e && e.message || e}`); err.name = e && e.name; throw err;
+    }
   }
   async function readLoop(p) {
     const dec = new TextDecoder();
