@@ -386,8 +386,8 @@
   }
 
   // ── painting ──────────────────────────────────────────────────────────────
-  function blockTile(b, inSplit) {
-    return `<button type="button" class="tg-fx" data-fx="${b.id}" aria-pressed="${b.on}"${S.fxBusy.has(b.id) ? ' data-busy="1"' : ""}>`
+  function blockTile(b, inSplit, link) {
+    return `<button type="button" class="tg-fx${link ? " tg-link" : ""}" data-fx="${b.id}" aria-pressed="${b.on}"${S.fxBusy.has(b.id) ? ' data-busy="1"' : ""}>`
       + (inSplit && b.lane ? `<em class="tg-lane" translate="no">${"AB"[b.lane - 1] || b.lane}</em>` : "")
       + `<span class="tg-st"><small translate="no">${b.on ? "On" : "Off"}</small><i aria-hidden="true"></i></span><b translate="no">${esc(b.name)}</b></button>`;
   }
@@ -396,19 +396,28 @@
   const PHONE = matchMedia("(max-width: 700px)");
   // A stereo split (blocks sharing a group g ≥ 0, on lanes 1 and 2) is framed together, one lane per row:
   // lane A on top, lane B below, each lane's blocks in series left to right (the user's layout, 2026-11-30).
+  // Signal-chain lines: class "tg-link" draws a short line from an item to the next one in the same grid row
+  // (never across a wrap); inside a split, a block links to the next block of its own lane.
   function blockGroup(list, title, cols) {
-    const rows = Math.ceil(list.length / cols), items = [];
+    const items = [];                                       // {span, html: (linked) => string}
     for (let i = 0; i < list.length;) {
       const b = list[i];
-      if (b.group < 0) { items.push(blockTile(b)); i++; continue; }
+      if (b.group < 0) { items.push({ span: 1, html: link => blockTile(b, false, link) }); i++; continue; }
       const run = []; while (i < list.length && list[i].group === b.group) run.push(list[i++]);
       const lanes = [...new Set(run.map(x => x.lane))].sort((x, y) => x - y);
       const per = lanes.map(l => run.filter(x => x.lane === l));
       const k = Math.min(cols, Math.max(...per.map(p => p.length)));
-      const cells = per.map((p, r) => p.map((x, c) => `<div class="tg-lcell" style="grid-row:${r + 1};grid-column:${Math.min(c, k - 1) + 1}">${blockTile(x, true)}</div>`).join("")).join("");
-      items.push(`<div class="tg-split" style="grid-column:span ${k};--k:${k};--r:${lanes.length}"><span class="tg-split-l">Stereo</span>${cells}</div>`);
+      const cells = per.map((p, r) => p.map((x, c) => `<div class="tg-lcell${c < p.length - 1 && c < k - 1 ? " tg-link" : ""}" style="grid-row:${r + 1};grid-column:${Math.min(c, k - 1) + 1}">${blockTile(x, true)}</div>`).join("")).join("");
+      items.push({ span: k, html: link => `<div class="tg-split${link ? " tg-link" : ""}" style="grid-column:span ${k};--k:${k};--r:${lanes.length}"><span class="tg-split-l">Stereo</span>${cells}</div>` });
     }
-    return list.length ? `<div class="tg-bgroup" style="flex-grow:${rows}"><span class="cap-lbl">${title}</span><div class="tg-btiles" style="--cols:${cols}">${items.join("")}</div></div>` : "";
+    let col = 0, rows = 1; const out = [];
+    items.forEach((it, n) => {
+      if (col + it.span > cols) { col = 0; rows++; }
+      col += it.span;
+      const next = items[n + 1];
+      out.push(it.html(!!next && col + next.span <= cols));
+    });
+    return list.length ? `<div class="tg-bgroup" style="flex-grow:${rows}"><span class="cap-lbl">${title}</span><div class="tg-btiles" style="--cols:${cols}">${out.join("")}</div></div>` : "";
   }
   function paintBlocks() {
     const fx = S.fx, box = $("#tg-blocks");
