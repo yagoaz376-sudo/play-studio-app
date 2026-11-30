@@ -38,8 +38,10 @@ body[data-dev="play"]:has(#gate:not([hidden])) .gate { background: none; -webkit
 .tg-chip.tg-icon { width: 40px; padding: 0; justify-content: center; }
 .tg-chip[aria-pressed="true"] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 #tg-tuner[aria-pressed="true"] { color: var(--on); border-color: color-mix(in srgb, var(--on) 55%, transparent); background: color-mix(in srgb, var(--on) 16%, var(--glass)); }
-#tg-tap { gap: 6px; min-width: 92px; justify-content: center; }
-#tg-tap b { color: var(--text); font-size: 15px; }
+/* fixed size whatever the number shows (—, 98.9, 120, 245.5) */
+#tg-tap { gap: 6px; width: 120px; justify-content: center; }
+#tg-tap b { color: var(--text); font-size: 15px; min-width: 4.6ch; text-align: right; }
+#tg-tap.flash { animation: tgbeat .35s linear; }
 #tg-tap.pulse { animation: tgbeat var(--beat) linear infinite; }
 @keyframes tgbeat {
   0%, 14% { background: color-mix(in srgb, var(--accent) 55%, var(--glass)); border-color: var(--accent); box-shadow: var(--hl), 0 0 18px color-mix(in srgb, var(--accent) 60%, transparent); color: #fff; }
@@ -144,7 +146,7 @@ body[data-dev="tankg"] .main { padding-left: 22px; }
   body[data-dev="play"]:has(#gate[hidden]) .dev-switch { background: none; padding: 0; }
   #v-tankg, .tg-body { gap: 10px; }
   .tg-conn, .tg-chip { height: 38px; padding: 0 11px; font-size: 12px; } .tg-chip.tg-icon { width: 38px; }
-  #tg-tap { min-width: 70px; } .tg-top { gap: 6px; }
+  .tg-top { gap: 6px; }
   .tg-preset { padding: 5px; } .tg-arrow { width: 42px; height: 42px; } .tg-pname { height: 42px; gap: 10px; } .tg-pname b { font-size: 17px; } .tg-pname span { font-size: 14.5px; }
   .tg-blocks { gap: 8px; } .tg-btiles { gap: 8px; } .tg-fx { border-radius: 18px; } .tg-fx b { font-size: 15px; } .tg-fx i { top: 9px; right: 9px; width: 8px; height: 8px; }
   .tg-scenes { gap: 8px; height: clamp(104px, 19vh, 160px); } .tg-scene { flex-direction: column; gap: 4px; border-radius: 18px; } .tg-scene .n { font-size: 34px; } .tg-scene .l { font-size: 12.5px; }
@@ -153,7 +155,7 @@ body[data-dev="tankg"] .main { padding-left: 22px; }
   .tg-top .dev-b { flex: 1; width: auto; height: 40px; padding: 0 10px; justify-content: center; font-size: 13.5px; }
   .tg-top .tg-sp { display: none; }
   .tg-tools .tg-chip { flex: 1; height: 50px; justify-content: center; font-size: 14px; border-radius: 18px; }
-  .tg-tools #tg-tap b { font-size: 18px; }
+  .tg-tools #tg-tap { width: auto; } .tg-tools #tg-tap b { font-size: 18px; }
   .tg-tools .tg-chip svg { width: 19px; height: 19px; }
   .tg-top .dev-ic svg { width: 16px; height: 16px; }
   .tg-gate { padding: 20px 18px; }

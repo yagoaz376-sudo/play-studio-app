@@ -262,7 +262,10 @@
   function tap() {
     if (!need()) return;
     const bpm = tapper.tap(performance.now());
-    if (bpm == null) { $("#tg-bpm-s").textContent = "tap again"; return; }
+    if (bpm == null) {
+      if (S.bpm) return pulse(true);
+      const tb = $("#tg-tap"); tb.classList.remove("flash"); void tb.offsetWidth; tb.classList.add("flash"); return;
+    }
     S.bpm = bpm; paint(); pulse(true);                       // the blink starts on the finger
     clearTimeout(tapSendT);                                 // one BPM line per beat at most, the latest value
     tapSendT = setTimeout(async () => { const r = await send(P.bpmCommand(bpm), { group: "bpm" }); if (r.ok) { const m = /BPM\s+([\d.]+)/.exec(r.reply); if (m) { S.bpm = +m[1]; paint(); } } }, 30);
