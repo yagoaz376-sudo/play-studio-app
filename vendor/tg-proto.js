@@ -78,7 +78,7 @@
   function expectFor(line) {
     const w = line.split(/\s+/)[0].toUpperCase();
     const table = { PING: { p: null, ms: 1500 }, SNAP: { p: "SNAP", ms: 1500 }, SNAPS: { p: "SNAPS", ms: 1500 }, PLOAD: { p: "PLOAD", ms: 8000 },
-      LVL: { p: "LVL", ms: 1500 }, FSDO: { p: "FSMODE", ms: 1500 }, BPM: { p: "BPM", ms: 1500 }, TUNER: { p: "TUNER", ms: 1500 }, FXE: { p: "FXE", ms: 1500 }, FXS: { p: "FXS", ms: 1500, multi: /^FXS?\s/, end: /^FXS peak\b/ } };
+      LVL: { p: "LVL", ms: 1500 }, FSDO: { p: "FSMODE", ms: 1500 }, BPM: { p: "BPM", ms: 1500 }, TUNER: { p: "TUNER", ms: 1500 }, FXE: { p: "FXE", ms: 1500 }, FXS: { p: "FXS", ms: 1500, multi: /^FX[A-Z]*\s/, end: /^FXS peak\b/ } };
     return Object.assign({ word: w }, table[w] || { p: null, ms: 1500 });
   }
   function matches(exp, line) {
@@ -90,13 +90,15 @@
   // One command at a time over any transport { write(line) -> Promise }. Feed every incoming line to onLine().
   // send(line, {group}) -> Promise<{ok, line, ms, err}>. With a group (e.g. "nav"), a newer command replaces the
   // one still waiting in the queue (the one on the wire always finishes): fast stomps keep only the last scene/preset.
-  // FXS answers with many lines (seen on the real pedal): "FX P0 id=0 comp on=1 p=… ", …, "FXS amp=1 on=1", …, "FXS peak=…".
-  // -> {blocks:[{slot:"P0", id:0, name:"comp", on:true}], amp:{on:true}|null}
+  // FXS answers with many lines (seen on the real pedal): "FX P0 id=0 comp on=1 p=… l=0 g=-1 …", …, "FXS amp=1 on=1", …,
+  // "FXS peak=…". l = lane, g = group: a stereo split is a group (g ≥ 0) whose blocks sit on lanes 1 and 2 (preset 1B:
+  // "FX Q0 … delay … l=1 g=0", "FX Q1 … phaser … l=2 g=0", then "FXMIX Q 0 …", "FXXO Q 0 …", "FXRT Q 0 …").
+  // -> {blocks:[{slot:"P0", id:0, name:"comp", on:true, lane:0, group:-1}], amp:{on:true}|null}
   function parseFxs(lines) {
     const blocks = []; let amp = null;
     for (const l of lines) {
       const m = /^FX\s+(\S+)\s+id=(\d+)\s+(\S+)\s+on=([01])/.exec(l);
-      if (m) { blocks.push({ slot: m[1], id: +m[2], name: m[3], on: m[4] === "1" }); continue; }
+      if (m) { const o = kv(l); blocks.push({ slot: m[1], id: +m[2], name: m[3], on: m[4] === "1", lane: o.l != null ? +o.l : 0, group: o.g != null ? +o.g : -1 }); continue; }
       const a = /^FXS\s+amp=(\d+)\s+on=([01])/.exec(l); if (a) amp = { model: +a[1], on: a[2] === "1" };
     }
     return { blocks, amp };

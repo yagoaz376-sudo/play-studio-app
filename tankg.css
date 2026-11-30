@@ -108,6 +108,14 @@ body[data-dev="play"]:has(#gate:not([hidden])) .gate { background: none; -webkit
 .tg-fx[aria-pressed="true"] small { color: var(--on); }
 .tg-fx[aria-pressed="true"] i { background: var(--on); opacity: 1; box-shadow: 0 0 10px var(--on); }
 .tg-fx[data-busy] { opacity: .65; }
+/* stereo split: the blocks of one group framed together, each with its lane (A / B) */
+.tg-split { position: relative; min-height: 0; min-width: 0; display: grid; grid-template-columns: repeat(var(--k), minmax(0, 1fr)); gap: 8px; padding: 6px;
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 26px; }
+.tg-split .tg-fx { border-radius: 18px; }
+.tg-split-l { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); z-index: 1; padding: 1px 10px; border-radius: 999px;
+  font: 700 10px/16px Inter, system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); background: var(--bg); white-space: nowrap; }
+.tg-lane { position: absolute; top: 9px; left: 11px; font: 800 11px/18px "JetBrains Mono", monospace; font-style: normal; width: 20px; text-align: center; border-radius: 6px;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .tg-none { margin: auto; color: var(--faint); font-weight: 600; }
 
 /* scenes: one row of four */

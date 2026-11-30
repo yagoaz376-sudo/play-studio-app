@@ -3,13 +3,13 @@
 (function (root) {
   "use strict";
   function createSim(opts = {}) {
-    const uneven = typeof location !== "undefined" && new URLSearchParams(location.search).get("tgsim") === "uneven";
+    const mode = typeof location !== "undefined" ? new URLSearchParams(location.search).get("tgsim") : "", uneven = mode === "uneven", stereo = mode === "stereo";
     const lat = opts.latency == null ? 15 : opts.latency;
     const st = {
       preset: 0, scene: 3, bpm: 1200, tuner: 0, mute: 1, ref: 440,
       empty: new Set(opts.emptyPresets || [6, 7, 13, 22, 23, 30, 31]),
-      fx: (uneven ? [["P0", "comp", 1], ["P1", "klon", 1], ["P2", "ts9", 0], ["P3", "fuzz", 0], ["P4", "chorus", 1], ["Q0", "plate", 1]]
-        : [["P0", "comp", 1], ["P1", "klon", 1], ["P2", "ts9", 1], ["Q0", "vintage", 1], ["Q1", "plate", 1], ["Q2", "boost", 0]]).map(([s, n, o], id) => ({ s, n, o, id })),
+      fx: (stereo ? [["P0", "comp", 1], ["P1", "ts9", 1], ["Q0", "delay", 1, 1, 0], ["Q1", "phaser", 1, 2, 0], ["Q2", "plate", 0]] : uneven ? [["P0", "comp", 1], ["P1", "klon", 1], ["P2", "ts9", 0], ["P3", "fuzz", 0], ["P4", "chorus", 1], ["Q0", "plate", 1]]
+        : [["P0", "comp", 1], ["P1", "klon", 1], ["P2", "ts9", 1], ["Q0", "vintage", 1], ["Q1", "plate", 1], ["Q2", "boost", 0]]).map(([s, n, o, l = 0, g = -1], id) => ({ s, n, o, id, l, g })),
       scenes: {}, silent: new Set(opts.silent || []),   // silent: commands it never answers (timeout tests)
     };
     const scenesOf = n => st.scenes[n] || (st.scenes[n] = n % 3 === 1 ? [true, true, false, true] : [true, true, true, true]);
@@ -44,7 +44,8 @@
         case "BPM":
           if (a != null) { const v = +a; if (!(v >= 400 && v <= 3000)) return "ERR BPM range"; st.bpm = v; }
           return `BPM ${(st.bpm / 10).toFixed(1)}`;
-        case "FXS": return st.fx.map(f => `FX ${f.s} id=${f.id} ${f.n} on=${f.o} p=0,0,0,0,0,0,0 ticks=900 l=0 g=-1 fu=0 mem=0`).join("\n")
+        case "FXS": return st.fx.map(f => `FX ${f.s} id=${f.id} ${f.n} on=${f.o} p=0,0,0,0,0,0,0 ticks=900 l=${f.l} g=${f.g} fu=0 mem=0`).join("\n")
+          + (st.fx.some(f => f.g >= 0) ? "\nFXMIX Q 0 0 0\nFXXO Q 0 0 1\nFXRT Q 0 0 0 100" : "")
           + "\nFXS amp=1 on=1\nFXS cpu=26667/55573 ticks (47%) mem_fx=53616 B\nFXS peak=49524 ticks skipped=0";
         case "FXE": { const f = st.fx.find(x => x.id === +a); if (!f || !/^[01]$/.test(b || "")) return "ERR FXE bad args"; f.o = +b; return `FXE ok ${f.id} ${f.o}`; }
         case "FSDO": return `FSMODE layout=factory mode=preset bank=${Math.floor(st.preset / 4)} bypass=0`;

@@ -164,7 +164,7 @@
     "FLAT": "PLANO", "VOICE/GUITAR (DI)": "VOZ/GUITARRA (DI)",
     // Tank-G tab (pessoal.html only)
     "Tank-G connection": "Conexão do Tank-G", "Keeps the screen from turning off while you play": "Não deixa a tela apagar enquanto você toca", "Screen on": "Tela acesa",
-    "Keep the screen on": "Manter a tela acesa", "Reload the page": "Recarregar a página", "Pairing needed.": "Falta parear.", "Pair": "Parear", "Pairing…": "Pareando…", "Connect by Bluetooth first": "Conecte por Bluetooth primeiro", "Paired: the Tank-G takes commands now": "Pareado: o Tank-G aceita comandos agora",
+    "Keep the screen on": "Manter a tela acesa", "Reload the page": "Recarregar a página", "Stereo": "Estéreo", "Pairing needed.": "Falta parear.", "Pair": "Parear", "Pairing…": "Pareando…", "Connect by Bluetooth first": "Conecte por Bluetooth primeiro", "Paired: the Tank-G takes commands now": "Pareado: o Tank-G aceita comandos agora",
     "Accept “Pair” when this device asks. No request? Hold B+C on the pedal for 3 s (a “P” shows), then tap Pair.": "Aceite o “Emparelhar” quando o aparelho pedir. Não apareceu? Segure B+C no pedal por 3 s (aparece um “P”) e toque em Parear.", "Before the amp": "Antes do amp", "After the amp": "Depois do amp", "Empty on this preset": "Vazia neste preset", "Simulated": "Simulado",
     "Connect the Tank-G": "Conecte o Tank-G", "Choose USB or Bluetooth.": "Escolha USB ou Bluetooth.", "Connect by USB": "Conectar por USB", "Connect by Bluetooth": "Conectar por Bluetooth",
     "Computer or Android (Chrome), with a data cable. In the list, pick “Dispositivo Serial USB”.": "Computador ou Android (Chrome), com cabo de dados. Na lista, escolha “Dispositivo Serial USB”.",
