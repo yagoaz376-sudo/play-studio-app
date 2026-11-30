@@ -386,8 +386,12 @@
   }
 
   // ── painting ──────────────────────────────────────────────────────────────
-  function blockTile(b, inSplit, link) {
-    return `<button type="button" class="tg-fx${link ? " tg-link" : ""}" data-fx="${b.id}" aria-pressed="${b.on}"${S.fxBusy.has(b.id) ? ' data-busy="1"' : ""}>`
+  // chain classes: tg-link = line to the next item in the row; tg-wout (+ --c = its column) / tg-win = the "S" that
+  // carries the chain from the last item of a row down to the first item of the next row
+  const chainCls = o => (o && o.link ? " tg-link" : "") + (o && o.out != null ? " tg-wout" : "") + (o && o.inn ? " tg-win" : "");
+  const chainVars = o => (o && o.out != null ? `--c:${o.out};` : "");
+  function blockTile(b, inSplit, o) {
+    return `<button type="button" class="tg-fx${chainCls(o)}" style="${chainVars(o)}" data-fx="${b.id}" aria-pressed="${b.on}"${S.fxBusy.has(b.id) ? ' data-busy="1"' : ""}>`
       + (inSplit && b.lane ? `<em class="tg-lane" translate="no">${"AB"[b.lane - 1] || b.lane}</em>` : "")
       + `<span class="tg-st"><small translate="no">${b.on ? "On" : "Off"}</small><i aria-hidden="true"></i></span><b translate="no">${esc(b.name)}</b></button>`;
   }
@@ -402,20 +406,25 @@
     const items = [];                                       // {span, html: (linked) => string}
     for (let i = 0; i < list.length;) {
       const b = list[i];
-      if (b.group < 0) { items.push({ span: 1, html: link => blockTile(b, false, link) }); i++; continue; }
+      if (b.group < 0) { items.push({ span: 1, html: o => blockTile(b, false, o) }); i++; continue; }
       const run = []; while (i < list.length && list[i].group === b.group) run.push(list[i++]);
       const lanes = [...new Set(run.map(x => x.lane))].sort((x, y) => x - y);
       const per = lanes.map(l => run.filter(x => x.lane === l));
       const k = Math.min(cols, Math.max(...per.map(p => p.length)));
       const cells = per.map((p, r) => p.map((x, c) => `<div class="tg-lcell${c < p.length - 1 && c < k - 1 ? " tg-link" : ""}" style="grid-row:${r + 1};grid-column:${Math.min(c, k - 1) + 1}">${blockTile(x, true)}</div>`).join("")).join("");
-      items.push({ span: k, html: link => `<div class="tg-split${link ? " tg-link" : ""}" style="grid-column:span ${k};--k:${k};--r:${lanes.length}"><span class="tg-split-l">Stereo</span>${cells}</div>` });
+      items.push({ span: k, html: o => `<div class="tg-split${chainCls(o)}" style="grid-column:span ${k};--k:${k};--r:${lanes.length};${chainVars(o)}"><span class="tg-split-l">Stereo</span>${cells}</div>` });
     }
-    let col = 0, rows = 1; const out = [];
-    items.forEach((it, n) => {
-      if (col + it.span > cols) { col = 0; rows++; }
-      col += it.span;
-      const next = items[n + 1];
-      out.push(it.html(!!next && col + next.span <= cols));
+    let col = 0, rows = 1; const placed = [];
+    for (const it of items) {
+      let wrap = false;
+      if (col + it.span > cols) { col = 0; rows++; wrap = true; }
+      placed.push({ it, start: col, wrap }); col += it.span;
+    }
+    // the "S" is drawn from a single-column item (its centre is known); a wide stereo frame just ends its row
+    const out = placed.map((p, n) => {
+      const next = placed[n + 1], prev = placed[n - 1];
+      const sOut = !!next && next.wrap && p.it.span === 1, sIn = p.wrap && !!prev && prev.it.span === 1;
+      return p.it.html({ link: !!next && !next.wrap, out: sOut ? p.start : null, inn: sIn });
     });
     return list.length ? `<div class="tg-bgroup" style="flex-grow:${rows}"><span class="cap-lbl">${title}</span><div class="tg-btiles" style="--cols:${cols}">${out.join("")}</div></div>` : "";
   }
