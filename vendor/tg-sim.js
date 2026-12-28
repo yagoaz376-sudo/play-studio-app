@@ -3,13 +3,14 @@
 (function (root) {
   "use strict";
   function createSim(opts = {}) {
-    const mode = typeof location !== "undefined" ? new URLSearchParams(location.search).get("tgsim") : "", uneven = mode === "uneven", stereo = mode === "stereo", demo = mode === "demo";
+    const mode = typeof location !== "undefined" ? new URLSearchParams(location.search).get("tgsim") : "", uneven = mode === "uneven", stereo = mode === "stereo", demo = mode === "demo", old = opts.old || /old/.test(mode || "");
     const lat = opts.latency == null ? 15 : opts.latency;
     const st = {
       preset: 0, scene: 3, bpm: 1200, tuner: 0, mute: 1, ref: 440,
       empty: new Set(opts.emptyPresets || [6, 7, 13, 22, 23, 30, 31]),
       fx: (demo ? [["P0", "comp", 1], ["P1", "ts9", 1, 1, 0], ["P2", "klon", 0, 1, 0], ["P3", "fuzz", 1, 2, 0], ["Q0", "delay", 1, 1, 0], ["Q1", "phaser", 1, 2, 0], ["Q2", "plate", 1], ["Q3", "tremolo", 0], ["Q4", "hall", 1]] : stereo ? [["P0", "comp", 1], ["P1", "ts9", 1], ["Q0", "delay", 1, 1, 0], ["Q1", "chorus", 0, 1, 0], ["Q2", "phaser", 1, 2, 0], ["Q3", "plate", 0]] : uneven ? [["P0", "comp", 1], ["P1", "klon", 1], ["P2", "ts9", 0], ["P3", "fuzz", 0], ["P4", "chorus", 1], ["Q0", "plate", 1]]
-        : [["P0", "comp", 1], ["P1", "klon", 1], ["P2", "ts9", 1], ["Q0", "vintage", 1], ["Q1", "plate", 1], ["Q2", "boost", 0]]).map(([s, n, o, l = 0, g = -1], id) => ({ s, n, o, id, l, g })),
+        : [["P0", "comp", 1], ["P1", "klon", 1], ["P2", "ts9", 1], ["Q0", "vintage", 1], ["Q1", "plate", 1], ["Q2", "boost", 0]]).flatMap(x => x[0] === "Q0" && !old ? [["Q0", "capture", 1], [x[0], ...x.slice(1)]] : [x])
+        .map(([s, n, o, l = 0, g = -1], id, all) => ({ s: s[0] === "Q" && !old ? "Q" + all.slice(0, id).filter(y => y[0][0] === "Q").length : s, n, o, id, l, g })),
       scenes: {}, silent: new Set(opts.silent || []),   // silent: commands it never answers (timeout tests)
     };
     const scenesOf = n => st.scenes[n] || (st.scenes[n] = n % 3 === 1 ? [true, true, false, true] : [true, true, true, true]);
@@ -25,7 +26,7 @@
       const [w, a, b, c] = line.trim().split(/\s+/); const W = (w || "").toUpperCase();
       if (st.silent.has(W)) return null;
       switch (W) {
-        case "PING": return "PONG tankg_fw M5.96 sim";
+        case "PING": return "PONG tankg_fw M6.01 sim";
         case "SNAPS": return `SNAPS ${scenesOf(st.preset).map(x => x ? 1 : 0).join("")} current=${st.scene}`;
         case "SNAP": {
           const k = +a; if (!(k >= 0 && k <= 3)) return "ERR SNAP bad slot";

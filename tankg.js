@@ -105,7 +105,7 @@
     const top = $(".tg-topsw"); top.className = "tg-brand";
     top.removeAttribute("role"); top.removeAttribute("aria-label");
     top.innerHTML = `<span class="tg-brand-ic" aria-hidden="true">${ICON}</span><b translate="no">UltraRig Remote</b><i class="dev-dot tg" aria-hidden="true"></i>`;
-    $("#tg-gate").insertAdjacentHTML("beforeend", `<p class="tg-gate-legal">A stage controller: presets, scenes, blocks on/off, tap tempo and tuner. It doesn&#39;t edit parameters or save presets (use the UltraRig app for that). Free, independent project for UltraRig alpha 13.1, not made or endorsed by M-VAVE or the UltraRig author.</p>`);
+    $("#tg-gate").insertAdjacentHTML("beforeend", `<p class="tg-gate-legal">A stage controller: presets, scenes, blocks on/off, tap tempo and tuner. It doesn&#39;t edit parameters or save presets (use the UltraRig app for that). Free, independent project for UltraRig (alpha 13.1 to 15), not made or endorsed by M-VAVE or the UltraRig author.</p>`);
     document.body.insertAdjacentHTML("beforeend", SHEET);
     if (SIM) $("#tg-try-sim").hidden = true;
     return true;
@@ -431,7 +431,7 @@
     ["mod", "Mod", /chorus|phaser|flang|trem|vibe|uni|rotary|leslie|mod|ensemble/i],
     ["pitch", "Pitch", /wah|pitch|whammy|octa|harm|env|filter|synth/i],
     ["delay", "Delay", /delay|echo|tape|dly|vintage|analog/i],
-    ["verb", "Reverb", /plate|hall|room|spring|verb|shimmer|ambien|church|cave/i],
+    ["verb", "Reverb", /plate|hall|room|spring|verb|shimmer|ambien|church|cave|cloud|drip/i],
   ];
   const catOf = name => CATS.find(c => c[2].test(name)) || ["fx", "FX"];
   function blockTile(b, inSplit) {
@@ -529,7 +529,11 @@
     box.dataset.sig = sig;
     if (!fx) { box.innerHTML = '<p class="tg-none">…</p>'; return; }
     if (!fx.blocks.length) { box.innerHTML = '<p class="tg-none">No blocks on this preset</p>'; return; }
-    const pre = fx.blocks.filter(b => b.slot[0] === "P"), post = fx.blocks.filter(b => b.slot[0] !== "P");
+    // alpha 15: the capture is a block. Outside a split it marks where the amp is (and isn't a tile: switching it
+    // off would mute the amp); before alpha 15, P = before the amp and Q = after it.
+    const ai = fx.blocks.findIndex(b => b.amp && b.group < 0), fxb = fx.blocks.filter((b, i) => i !== ai);
+    const pre = ai >= 0 ? fx.blocks.slice(0, ai) : fxb.filter(b => b.slot[0] === "P"), post = ai >= 0 ? fx.blocks.slice(ai + 1) : fxb.filter(b => b.slot[0] !== "P");
+    if (!pre.length && !post.length) { box.innerHTML = '<p class="tg-none">No blocks on this preset</p>'; return; }
     const cols = Math.min(PHONE.matches ? 3 : 6, Math.max(3, pre.length, post.length));
     box.innerHTML = blockGroup(pre, "Before the amp", cols) + blockGroup(post, "After the amp", cols);
     watchChain(); requestAnimationFrame(drawChain);
