@@ -232,7 +232,7 @@ body[data-view="tankg"] { background: radial-gradient(110vw 55vh at 50% -14%, co
 
 /* effect blocks: solid card; ON = tinted with the family colour; OFF = quiet */
 .tg-fx { --fc: #c9b458; }
-.tg-fx[data-cat="dyn"] { --fc: #8fa2c4; } .tg-fx[data-cat="drive"] { --fc: #ff8a3d; } .tg-fx[data-cat="mod"] { --fc: #b77cff; }
+.tg-fx[data-cat="amp"] { --fc: #f2b84b; } .tg-fx[data-cat="dyn"] { --fc: #8fa2c4; } .tg-fx[data-cat="drive"] { --fc: #ff8a3d; } .tg-fx[data-cat="mod"] { --fc: #b77cff; }
 .tg-fx[data-cat="pitch"] { --fc: #ff5fa2; } .tg-fx[data-cat="delay"] { --fc: #4aa3ff; } .tg-fx[data-cat="verb"] { --fc: #22c7a9; }
 #v-tankg .tg-fx { background: var(--tg-card); border: 1px solid var(--tg-line); box-shadow: var(--tg-hi); color: var(--muted); border-radius: 18px; }
 #v-tankg .tg-fx[aria-pressed="true"] { color: var(--text);

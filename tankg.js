@@ -426,6 +426,7 @@
   // Effect family from the block's name, like the LED colours of real pedals (tankg.css: [data-cat]).
   // Unknown names fall back to "fx". The family caption is a proper name too (not translated).
   const CATS = [
+    ["amp", "Amp", /^capture$/i],                        // alpha 15: a capture inside a stereo branch stays a tile
     ["dyn", "Dynamics", /comp|gate|boost|eq|vol|limit|sustain/i],
     ["drive", "Drive", /ts9|ts808|tube|klon|fuzz|drive|od\b|overdrive|dist|muff|rat\b|blues|screamer|bd2|sd1|centaur|crunch|ds1/i],
     ["mod", "Mod", /chorus|phaser|flang|trem|vibe|uni|rotary|leslie|mod|ensemble/i],
